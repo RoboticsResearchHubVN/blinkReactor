@@ -360,8 +360,7 @@ repository's MIT License.
 }
 ```
 
-Please also cite the methods it reproduces and builds on, and
-[InstantTrack](https://github.com/Huy-Quang-Dao/instantTrack) (BibTeX in its repository):
+Please also cite the methods and code it reproduces and builds on:
 
 ```bibtex
 @article{muller2026reactor,
@@ -381,6 +380,14 @@ Please also cite the methods it reproduces and builds on, and
   author  = {Liao, Qiayuan and Shao, Yiyang and Long, Junfeng and Zakka, Kevin and Horowitz, Roberto and Abbeel, Pieter and Sreenath, Koushil},
   journal = {arXiv preprint arXiv:2610.28480},
   year    = {2026}
+}
+@misc{instanttrack2026,
+  title   = {InstantTrack: Whole-Body Motion Tracking for the Unitree G1 in Minutes on One GPU},
+  author  = {Dao, Huy Quang},
+  year    = {2026},
+  version = {1.4.1},
+  doi     = {10.5281/zenodo.24461144},
+  url     = {https://github.com/Huy-Quang-Dao/instantTrack}
 }
 @misc{blinkmimic2026,
   title  = {BlinkMimic: Whole-Body Motion Tracking for the Unitree G1 in Minutes on One GPU},

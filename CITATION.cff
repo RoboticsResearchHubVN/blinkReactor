@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "If you use blinkReactor, please cite it as below, together with ReActor, SPARK and the works listed in the README."
+message: "If you use blinkReactor, please cite it as below, together with ReActor, SPARK, InstantTrack and the works listed in the README."
 title: "blinkReactor: Physics-Aware Humanoid Motion Retargeting with a Differentiable World Model"
 authors:
   - name: "RoboticsResearchHubVN"
@@ -48,6 +48,14 @@ references:
         given-names: Xiaobin
     year: 2026
     url: "https://arxiv.org/abs/2603.11480"
+  - type: software
+    title: "InstantTrack: Whole-Body Motion Tracking for the Unitree G1 in Minutes on One GPU"
+    authors:
+      - family-names: Dao
+        given-names: Huy Quang
+    version: 1.4.1
+    doi: 10.5281/zenodo.24461144
+    repository-code: "https://github.com/Huy-Quang-Dao/instantTrack"
   - type: software
     title: "BlinkMimic: Whole-Body Motion Tracking for the Unitree G1 in Minutes on One GPU"
     authors:
