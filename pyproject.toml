@@ -1,0 +1,45 @@
+[build-system]
+requires = ["uv_build>=0.8.19,<0.10.0"]
+build-backend = "uv_build"
+
+[project]
+name = "blinkreactor"
+version = "1.0.0"
+description = "blinkReactor: physics-aware humanoid motion retargeting (ReActor reproduction; AMASS, BONES-SEED -> Unitree G1) trained through one differentiable world model with the InstantTrack training loop, with live editing in Blender."
+license = "MIT"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
+readme = "README.md"
+urls = { Homepage = "https://github.com/RoboticsResearchHubVN/blinkReactor" }
+authors = [{ name = "RoboticsResearchHubVN" }]
+requires-python = ">=3.10,<3.14"
+dependencies = [
+  "mjlab>=1.6.0",
+  "torch>=2.7.0",
+  "matplotlib",
+  "pillow",
+]
+
+[project.optional-dependencies]
+convert = [
+    "joblib>=1.6.0",
+    "scipy>=1.15.3",
+]
+
+[tool.uv]
+required-environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]
+# CUDA 12.8 torch (Blackwell-capable); pinned to versions tested with this code.
+constraint-dependencies = ["torch==2.9.0", "warp-lang==1.16.0"]
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu128" }
+
+[tool.ruff]
+line-length = 130
+
+[tool.ruff.lint]
+select = ["E9", "F"]

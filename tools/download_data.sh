@@ -1,0 +1,21 @@
+#!/bin/bash
+# Download the Unitree G1 description (BSD-3-Clause) and build the MJCF asset that both tasks simulate.
+# With --lafan1, also download the G1-retargeted LAFAN1 motions (Ubisoft La Forge, CC BY-NC-ND 4.0) for the
+# joint-space motion-tracking task. Human motion data for retargeting (AMASS, BONES-SEED) needs a registration with
+# its owners and is converted locally with tools/convert_motions.py (see the README).
+# Usage: bash tools/download_data.sh [--lafan1]
+set -euo pipefail
+cd "$(dirname "$0")/.."
+HF=https://huggingface.co/datasets/lvhaidong/LAFAN1_Retargeting_Dataset
+API=https://huggingface.co/api/datasets/lvhaidong/LAFAN1_Retargeting_Dataset/tree/main
+list() { curl -sf "$API/$1" | python3 -c "import json,sys; [print(x['path']) for x in json.load(sys.stdin)]"; }
+mkdir -p data/g1_description/meshes
+curl -sfL -o data/g1_description/g1_29dof_rev_1_0.urdf "$HF/resolve/main/robot_description/g1/g1_29dof_rev_1_0.urdf"
+for f in $(list robot_description/g1/meshes); do curl -sfL -o "data/g1_description/meshes/$(basename "$f")" "$HF/resolve/main/$f"; done
+echo "G1 description: $(ls data/g1_description/meshes | wc -l) meshes"
+if [ "${1:-}" = "--lafan1" ]; then
+  mkdir -p data/lafan1_g1
+  for f in $(list g1); do curl -sfL -o "data/lafan1_g1/$(basename "$f")" "$HF/resolve/main/$f"; done
+  echo "LAFAN1: $(ls data/lafan1_g1 | wc -l) clips"
+fi
+uv run python tools/urdf_to_mjcf.py

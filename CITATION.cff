@@ -1,0 +1,62 @@
+cff-version: 1.2.0
+message: "If you use blinkReactor, please cite it as below, together with ReActor, SPARK and the works listed in the README."
+title: "blinkReactor: Physics-Aware Humanoid Motion Retargeting with a Differentiable World Model"
+authors:
+  - name: "RoboticsResearchHubVN"
+version: 1.0.0
+date-released: 2026-11-30
+license: MIT
+repository-code: "https://github.com/RoboticsResearchHubVN/blinkReactor"
+keywords:
+  - humanoid
+  - motion retargeting
+  - world model
+  - robot learning
+  - Unitree G1
+references:
+  - type: article
+    title: "ReActor: Reinforcement Learning for Physics-Aware Motion Retargeting"
+    authors:
+      - family-names: Müller
+        given-names: David
+      - family-names: Serifi
+        given-names: Agon
+      - family-names: Christen
+        given-names: Sammy
+      - family-names: Grandia
+        given-names: Ruben
+      - family-names: Knoop
+        given-names: Espen
+      - family-names: Bächer
+        given-names: Moritz
+    year: 2026
+    url: "https://arxiv.org/abs/2605.06593"
+  - type: article
+    title: "SPARK: Skeleton-Parameter Aligned Retargeting on Humanoid Robots with Kinodynamic Trajectory Optimization"
+    authors:
+      - family-names: Wang
+        given-names: Hanwen
+      - family-names: Liao
+        given-names: Qiayuan
+      - family-names: Zhang
+        given-names: Bike
+      - family-names: Ren
+        given-names: Kunzhao
+      - family-names: Sreenath
+        given-names: Koushil
+      - family-names: Xiong
+        given-names: Xiaobin
+    year: 2026
+    url: "https://arxiv.org/abs/2603.11480"
+  - type: software
+    title: "BlinkMimic: Whole-Body Motion Tracking for the Unitree G1 in Minutes on One GPU"
+    authors:
+      - family-names: Chen
+        given-names: Fuyi
+    repository-code: "https://github.com/fuyichen0725/blinkmimic"
+  - type: software
+    title: "supermimic_vibed: An Unofficial Reimplementation of SuperMimic"
+    authors:
+      - family-names: Zhang
+        given-names: Chong
+    repository-code: "https://github.com/zita-ch/supermimic_vibed"
