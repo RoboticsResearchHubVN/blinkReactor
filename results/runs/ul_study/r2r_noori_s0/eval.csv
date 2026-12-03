@@ -1,0 +1,20 @@
+iteration,train_wall_h,saved_at,eval_at,norm_return,norm_return_framew,n_failed,failed
+2000,0.1347,2026-12-02 06:30:40,2026-12-02 10:12:04,-0.4717,-0.5372,39,dance1_subject1|dance1_subject2|dance1_subject3|dance2_subject1|dance2_subject2|dance2_subject3|dance2_subject4|dance2_subject5|fallAndGetUp1_subject1|fallAndGetUp1_subject4|fallAndGetUp1_subject5|fallAndGetUp2_subject2|fallAndGetUp2_subject3|fallAndGetUp3_subject1|fight1_subject2|fight1_subject3|fight1_subject5|fightAndSports1_subject1|fightAndSports1_subject4|jumps1_subject1|jumps1_subject2|jumps1_subject5|run1_subject2|run1_subject5|run2_subject1|run2_subject4|sprint1_subject2|sprint1_subject4|walk1_subject1|walk1_subject2|walk1_subject5|walk2_subject1|walk2_subject3|walk2_subject4|walk3_subject1|walk3_subject2|walk3_subject3|walk3_subject4|walk3_subject5
+2413,0.1668,2026-12-02 06:32:36,2026-12-02 10:14:08,-0.4997,-0.5587,24,dance1_subject1|dance2_subject4|fallAndGetUp1_subject1|fallAndGetUp1_subject4|fallAndGetUp1_subject5|fallAndGetUp2_subject2|fallAndGetUp2_subject3|fallAndGetUp3_subject1|fight1_subject2|fight1_subject3|fightAndSports1_subject1|jumps1_subject1|jumps1_subject2|run1_subject2|run1_subject5|run2_subject1|run2_subject4|sprint1_subject2|sprint1_subject4|walk2_subject1|walk2_subject3|walk3_subject1|walk3_subject3|walk3_subject4
+4000,0.2896,2026-12-02 06:39:58,2026-12-02 10:16:17,-0.8333,-0.8803,1,dance1_subject1
+4566,0.3335,2026-12-02 06:42:36,2026-12-02 10:18:26,-0.6499,-0.7340,0,
+6000,0.4445,2026-12-02 06:49:15,2026-12-02 10:20:35,-0.4857,-0.5407,0,
+6720,0.5002,2026-12-02 06:52:36,2026-12-02 10:22:44,0.1772,0.1408,0,
+8000,0.5989,2026-12-02 06:58:31,2026-12-02 10:24:53,-0.4289,-0.4907,0,
+8880,0.6667,2026-12-02 07:02:35,2026-12-02 10:27:03,-0.5817,-0.6254,0,
+10000,0.7530,2026-12-02 07:07:46,2026-12-02 10:29:11,-0.3958,-0.4502,0,
+11044,0.8334,2026-12-02 07:12:35,2026-12-02 10:31:21,0.1545,0.0941,0,
+12000,0.9070,2026-12-02 07:17:00,2026-12-02 10:33:30,-0.2240,-0.2952,0,
+13208,1.0002,2026-12-02 07:22:36,2026-12-02 10:35:40,0.3697,0.3571,0,
+14000,1.0609,2026-12-02 07:26:14,2026-12-02 10:37:49,0.4279,0.4172,0,
+15376,1.1667,2026-12-02 07:32:35,2026-12-02 10:40:00,0.5005,0.4810,0,
+16000,1.2148,2026-12-02 07:35:28,2026-12-02 10:42:10,0.5656,0.5614,0,
+17537,1.3334,2026-12-02 07:42:35,2026-12-02 10:44:18,0.6976,0.6893,0,
+18000,1.3690,2026-12-02 07:44:43,2026-12-02 10:46:26,0.7284,0.7161,0,
+19706,1.5002,2026-12-02 07:52:36,2026-12-02 10:48:35,0.8014,0.7976,0,
+20000,1.5228,2026-12-02 07:53:57,2026-12-02 10:50:43,0.7885,0.7837,0,

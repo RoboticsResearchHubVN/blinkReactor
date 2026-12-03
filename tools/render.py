@@ -73,7 +73,7 @@ def main():
     ap.add_argument("--distance", type=float, default=3.6)
     ap.add_argument("--azimuth", type=float, default=135.0)
     ap.add_argument("--elevation", type=float, default=-12.0)
-    ap.add_argument("--global_ghost", action="store_true", help="draw the reference at its global xy instead of anchored to the robot")
+    ap.add_argument("--global_ghost", action="store_true", help="draw the reference (ghost or targets g_t(p)) at its global xy instead of anchored to the robot's xy")
     a = ap.parse_args()
 
     d = dict(np.load(a.traj))
@@ -135,7 +135,11 @@ def main():
             cam.lookat[:] = [data.qpos[0], data.qpos[1], lookat_z]
             renderer.update_scene(data, camera=cam)
             if targets:
-                _draw_targets(renderer.scene, d["ref_body_p"][f], bones)
+                tp = d["ref_body_p"][f]
+                if not a.global_ghost:  # shape view: targets moved so that their pelvis sits at the robot's xy
+                    tp = tp.copy()
+                    tp[:, :2] += d["root_p"][tt, c][:2] - tp[0, :2]
+                _draw_targets(renderer.scene, tp, bones)
             img = Image.fromarray(renderer.render())
             if a.clean or a.white:  # no text; with --clean a small badge once the clip has terminated
                 if fell_at is not None and not a.white:

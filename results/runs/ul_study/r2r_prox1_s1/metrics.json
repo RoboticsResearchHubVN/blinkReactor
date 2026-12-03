@@ -1,0 +1,261 @@
+[
+ {
+  "record": "runs/records/runs_ul_study_r2r_prox1_s1.npz",
+  "clips": 40,
+  "failed": 0,
+  "pos_cm_vs_g0": 3.6687025063028247,
+  "pos_cm_vs_gp": 3.636295191321907,
+  "ori_deg_vs_g0": 7.398641167630041,
+  "ori_deg_vs_gp": 7.176565605657354,
+  "root_cm_vs_g0": 28.140171124561427,
+  "root_cm_vs_gp": 28.126496863298105,
+  "wrench_F_N": 1.334125968567521,
+  "wrench_F_pct_weight": 0.4078940273424381,
+  "frac_F10": 0.0032192246656087054,
+  "wrench_T_Nm": 6.666603890970633,
+  "slip_cm_s": 5.463350409450754,
+  "pen_mm": 0.13787226890394785,
+  "per_clip": {
+   "dance1_subject1": {
+    "pos_cm_vs_g0": 3.49,
+    "wrench_F_pct_weight": 0.3,
+    "frac_F10": 0.001,
+    "failed": false
+   },
+   "dance1_subject2": {
+    "pos_cm_vs_g0": 4.06,
+    "wrench_F_pct_weight": 0.7,
+    "frac_F10": 0.002,
+    "failed": false
+   },
+   "dance1_subject3": {
+    "pos_cm_vs_g0": 3.73,
+    "wrench_F_pct_weight": 0.45,
+    "frac_F10": 0.003,
+    "failed": false
+   },
+   "dance2_subject1": {
+    "pos_cm_vs_g0": 4.37,
+    "wrench_F_pct_weight": 0.88,
+    "frac_F10": 0.007,
+    "failed": false
+   },
+   "dance2_subject2": {
+    "pos_cm_vs_g0": 3.77,
+    "wrench_F_pct_weight": 0.73,
+    "frac_F10": 0.003,
+    "failed": false
+   },
+   "dance2_subject3": {
+    "pos_cm_vs_g0": 6.07,
+    "wrench_F_pct_weight": 1.16,
+    "frac_F10": 0.028,
+    "failed": false
+   },
+   "dance2_subject4": {
+    "pos_cm_vs_g0": 3.95,
+    "wrench_F_pct_weight": 0.57,
+    "frac_F10": 0.003,
+    "failed": false
+   },
+   "dance2_subject5": {
+    "pos_cm_vs_g0": 3.44,
+    "wrench_F_pct_weight": 0.47,
+    "frac_F10": 0.001,
+    "failed": false
+   },
+   "fallAndGetUp1_subject1": {
+    "pos_cm_vs_g0": 4.09,
+    "wrench_F_pct_weight": 0.19,
+    "frac_F10": 0.001,
+    "failed": false
+   },
+   "fallAndGetUp1_subject4": {
+    "pos_cm_vs_g0": 4.24,
+    "wrench_F_pct_weight": 0.24,
+    "frac_F10": 0.001,
+    "failed": false
+   },
+   "fallAndGetUp1_subject5": {
+    "pos_cm_vs_g0": 4.17,
+    "wrench_F_pct_weight": 0.3,
+    "frac_F10": 0.0,
+    "failed": false
+   },
+   "fallAndGetUp2_subject2": {
+    "pos_cm_vs_g0": 4.35,
+    "wrench_F_pct_weight": 0.17,
+    "frac_F10": 0.0,
+    "failed": false
+   },
+   "fallAndGetUp2_subject3": {
+    "pos_cm_vs_g0": 5.05,
+    "wrench_F_pct_weight": 0.36,
+    "frac_F10": 0.006,
+    "failed": false
+   },
+   "fallAndGetUp3_subject1": {
+    "pos_cm_vs_g0": 3.68,
+    "wrench_F_pct_weight": 0.38,
+    "frac_F10": 0.003,
+    "failed": false
+   },
+   "fight1_subject2": {
+    "pos_cm_vs_g0": 3.85,
+    "wrench_F_pct_weight": 0.8,
+    "frac_F10": 0.004,
+    "failed": false
+   },
+   "fight1_subject3": {
+    "pos_cm_vs_g0": 3.82,
+    "wrench_F_pct_weight": 0.71,
+    "frac_F10": 0.008,
+    "failed": false
+   },
+   "fight1_subject5": {
+    "pos_cm_vs_g0": 3.52,
+    "wrench_F_pct_weight": 0.48,
+    "frac_F10": 0.007,
+    "failed": false
+   },
+   "fightAndSports1_subject1": {
+    "pos_cm_vs_g0": 3.74,
+    "wrench_F_pct_weight": 0.82,
+    "frac_F10": 0.012,
+    "failed": false
+   },
+   "fightAndSports1_subject4": {
+    "pos_cm_vs_g0": 4.0,
+    "wrench_F_pct_weight": 0.63,
+    "frac_F10": 0.007,
+    "failed": false
+   },
+   "jumps1_subject1": {
+    "pos_cm_vs_g0": 3.41,
+    "wrench_F_pct_weight": 0.55,
+    "frac_F10": 0.002,
+    "failed": false
+   },
+   "jumps1_subject2": {
+    "pos_cm_vs_g0": 4.13,
+    "wrench_F_pct_weight": 0.68,
+    "frac_F10": 0.008,
+    "failed": false
+   },
+   "jumps1_subject5": {
+    "pos_cm_vs_g0": 3.76,
+    "wrench_F_pct_weight": 0.76,
+    "frac_F10": 0.004,
+    "failed": false
+   },
+   "run1_subject2": {
+    "pos_cm_vs_g0": 3.1,
+    "wrench_F_pct_weight": 0.28,
+    "frac_F10": 0.0,
+    "failed": false
+   },
+   "run1_subject5": {
+    "pos_cm_vs_g0": 3.58,
+    "wrench_F_pct_weight": 0.36,
+    "frac_F10": 0.001,
+    "failed": false
+   },
+   "run2_subject1": {
+    "pos_cm_vs_g0": 3.35,
+    "wrench_F_pct_weight": 0.39,
+    "frac_F10": 0.001,
+    "failed": false
+   },
+   "run2_subject4": {
+    "pos_cm_vs_g0": 3.66,
+    "wrench_F_pct_weight": 0.47,
+    "frac_F10": 0.0,
+    "failed": false
+   },
+   "sprint1_subject2": {
+    "pos_cm_vs_g0": 3.01,
+    "wrench_F_pct_weight": 0.27,
+    "frac_F10": 0.001,
+    "failed": false
+   },
+   "sprint1_subject4": {
+    "pos_cm_vs_g0": 3.43,
+    "wrench_F_pct_weight": 0.57,
+    "frac_F10": 0.004,
+    "failed": false
+   },
+   "walk1_subject1": {
+    "pos_cm_vs_g0": 3.13,
+    "wrench_F_pct_weight": 0.08,
+    "frac_F10": 0.0,
+    "failed": false
+   },
+   "walk1_subject2": {
+    "pos_cm_vs_g0": 2.86,
+    "wrench_F_pct_weight": 0.07,
+    "frac_F10": 0.0,
+    "failed": false
+   },
+   "walk1_subject5": {
+    "pos_cm_vs_g0": 3.16,
+    "wrench_F_pct_weight": 0.1,
+    "frac_F10": 0.0,
+    "failed": false
+   },
+   "walk2_subject1": {
+    "pos_cm_vs_g0": 3.42,
+    "wrench_F_pct_weight": 0.34,
+    "frac_F10": 0.002,
+    "failed": false
+   },
+   "walk2_subject3": {
+    "pos_cm_vs_g0": 3.27,
+    "wrench_F_pct_weight": 0.2,
+    "frac_F10": 0.002,
+    "failed": false
+   },
+   "walk2_subject4": {
+    "pos_cm_vs_g0": 3.0,
+    "wrench_F_pct_weight": 0.14,
+    "frac_F10": 0.0,
+    "failed": false
+   },
+   "walk3_subject1": {
+    "pos_cm_vs_g0": 3.11,
+    "wrench_F_pct_weight": 0.14,
+    "frac_F10": 0.001,
+    "failed": false
+   },
+   "walk3_subject2": {
+    "pos_cm_vs_g0": 2.79,
+    "wrench_F_pct_weight": 0.07,
+    "frac_F10": 0.0,
+    "failed": false
+   },
+   "walk3_subject3": {
+    "pos_cm_vs_g0": 3.6,
+    "wrench_F_pct_weight": 0.2,
+    "frac_F10": 0.001,
+    "failed": false
+   },
+   "walk3_subject4": {
+    "pos_cm_vs_g0": 3.23,
+    "wrench_F_pct_weight": 0.07,
+    "frac_F10": 0.0,
+    "failed": false
+   },
+   "walk3_subject5": {
+    "pos_cm_vs_g0": 2.98,
+    "wrench_F_pct_weight": 0.1,
+    "frac_F10": 0.0,
+    "failed": false
+   },
+   "walk4_subject1": {
+    "pos_cm_vs_g0": 3.05,
+    "wrench_F_pct_weight": 0.05,
+    "frac_F10": 0.0,
+    "failed": false
+   }
+  }
+ }
+]

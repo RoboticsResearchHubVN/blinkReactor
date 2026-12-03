@@ -4,7 +4,7 @@ build-backend = "uv_build"
 
 [project]
 name = "blinkreactor"
-version = "1.0.0"
+version = "1.1.0"
 description = "blinkReactor: physics-aware humanoid motion retargeting (ReActor reproduction; AMASS, BONES-SEED -> Unitree G1) trained through one differentiable world model with the InstantTrack training loop, with live editing in Blender."
 license = "MIT"
 license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]

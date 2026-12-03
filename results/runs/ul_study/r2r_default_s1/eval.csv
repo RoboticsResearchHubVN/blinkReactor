@@ -1,0 +1,20 @@
+iteration,train_wall_h,saved_at,eval_at,norm_return,norm_return_framew,n_failed,failed
+2000,0.1645,2026-12-02 16:34:42,2026-12-03 03:31:45,0.0412,0.0372,40,dance1_subject1|dance1_subject2|dance1_subject3|dance2_subject1|dance2_subject2|dance2_subject3|dance2_subject4|dance2_subject5|fallAndGetUp1_subject1|fallAndGetUp1_subject4|fallAndGetUp1_subject5|fallAndGetUp2_subject2|fallAndGetUp2_subject3|fallAndGetUp3_subject1|fight1_subject2|fight1_subject3|fight1_subject5|fightAndSports1_subject1|fightAndSports1_subject4|jumps1_subject1|jumps1_subject2|jumps1_subject5|run1_subject2|run1_subject5|run2_subject1|run2_subject4|sprint1_subject2|sprint1_subject4|walk1_subject1|walk1_subject2|walk1_subject5|walk2_subject1|walk2_subject3|walk2_subject4|walk3_subject1|walk3_subject2|walk3_subject3|walk3_subject4|walk3_subject5|walk4_subject1
+2029,0.1668,2026-12-02 16:34:51,2026-12-03 03:32:13,0.0422,0.0381,40,dance1_subject1|dance1_subject2|dance1_subject3|dance2_subject1|dance2_subject2|dance2_subject3|dance2_subject4|dance2_subject5|fallAndGetUp1_subject1|fallAndGetUp1_subject4|fallAndGetUp1_subject5|fallAndGetUp2_subject2|fallAndGetUp2_subject3|fallAndGetUp3_subject1|fight1_subject2|fight1_subject3|fight1_subject5|fightAndSports1_subject1|fightAndSports1_subject4|jumps1_subject1|jumps1_subject2|jumps1_subject5|run1_subject2|run1_subject5|run2_subject1|run2_subject4|sprint1_subject2|sprint1_subject4|walk1_subject1|walk1_subject2|walk1_subject5|walk2_subject1|walk2_subject3|walk2_subject4|walk3_subject1|walk3_subject2|walk3_subject3|walk3_subject4|walk3_subject5|walk4_subject1
+4000,0.3216,2026-12-02 16:44:08,2026-12-03 03:34:16,-0.4852,-0.5475,16,dance1_subject1|dance2_subject4|fallAndGetUp1_subject1|fallAndGetUp1_subject4|fallAndGetUp1_subject5|fallAndGetUp2_subject2|fallAndGetUp2_subject3|fallAndGetUp3_subject1|fight1_subject2|fightAndSports1_subject1|jumps1_subject2|run1_subject2|run2_subject4|sprint1_subject2|sprint1_subject4|walk3_subject3
+4150,0.3334,2026-12-02 16:44:50,2026-12-03 03:36:17,-1.0403,-1.1589,12,dance1_subject1|dance2_subject4|fallAndGetUp1_subject1|fallAndGetUp1_subject4|fallAndGetUp2_subject2|fallAndGetUp2_subject3|fight1_subject2|fightAndSports1_subject1|jumps1_subject2|run2_subject4|sprint1_subject2|sprint1_subject4
+6000,0.4776,2026-12-02 16:53:29,2026-12-03 03:38:25,-0.7727,-0.8380,0,
+6291,0.5002,2026-12-02 16:54:51,2026-12-03 03:40:33,-0.7037,-0.7902,1,jumps1_subject2
+8000,0.6331,2026-12-02 17:02:49,2026-12-03 03:42:42,-0.6641,-0.7821,0,
+8433,0.6668,2026-12-02 17:04:51,2026-12-03 03:44:49,-0.8905,-1.0427,0,
+10000,0.7890,2026-12-02 17:12:11,2026-12-03 03:46:58,0.1285,0.0974,0,
+10565,0.8334,2026-12-02 17:14:51,2026-12-03 03:49:04,-0.3240,-0.3821,0,
+12000,0.9448,2026-12-02 17:21:32,2026-12-03 03:51:11,0.0797,0.0499,0,
+12710,1.0002,2026-12-02 17:24:51,2026-12-03 03:53:19,0.4672,0.4442,0,
+14000,1.1005,2026-12-02 17:30:52,2026-12-03 03:55:28,0.3280,0.3020,0,
+14852,1.1667,2026-12-02 17:34:51,2026-12-03 03:57:36,0.2870,0.2564,0,
+16000,1.2561,2026-12-02 17:40:12,2026-12-03 03:59:44,0.4716,0.4468,0,
+17001,1.3334,2026-12-02 17:44:50,2026-12-03 04:01:52,0.6180,0.6076,0,
+18000,1.4105,2026-12-02 17:49:28,2026-12-03 04:04:01,0.7110,0.7017,0,
+19148,1.5001,2026-12-02 17:54:51,2026-12-03 04:06:09,0.7268,0.7196,0,
+20000,1.5667,2026-12-02 17:58:50,2026-12-03 04:08:18,0.7721,0.7710,0,

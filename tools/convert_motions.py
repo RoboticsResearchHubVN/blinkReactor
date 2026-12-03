@@ -1,4 +1,4 @@
-"""Convert a human motion dataset (AMASS or BONES-SEED) into the robot skeleton files of the retargeting task.
+"""Convert a human motion dataset (AMASS, BONES-SEED or LAFAN1) into the robot skeleton files of the retargeting task.
 
 One ``<clip>_retargeted.npz`` per clip (the calibrated human
 skeleton m_t of the robot's tracked bodies, SPARK nominal constants, per-clip nom_z), which
@@ -13,6 +13,8 @@ skeleton m_t of the robot's tracked bodies, SPARK nominal constants, per-clip no
     # BONES-SEED in the SOMA rig (soma_uniform/bvh/<date>/*.bvh; no SMPL-X model needed): <out>/<clip>_retargeted.npz
     python tools/convert_motions.py --dataset bones_seed_soma --src /path/to/bones-seed/soma_uniform/bvh \\
         --out /path/to/bones_soma_g1_skeleton
+    # LAFAN1 (Ubisoft La Forge BVH, no registration, no SMPL-X model): <out>/<clip>_retargeted.npz
+    python tools/convert_motions.py --dataset lafan1 --src data/lafan1_bvh --out data/lafan1_human_g1 --compact
 
 The SMPL-X body models (SMPLX_NEUTRAL/MALE/FEMALE.npz) come from https://smpl-x.is.tue.mpg.de (not redistributed).
 Existing outputs are skipped (an interrupted run resumes; --override redoes them); clips that fail are listed in
@@ -52,7 +54,7 @@ def _job(task):
         clip = _W["load"](src)
         if isinstance(clip, SkeletonClip):
             arrays = convert_skeleton(clip, _W["robot"], _W["cache"], exact_link_calib=not a.no_exact_link_calib,
-                                      output_fps=a.fps, compact=a.compact)  # fmt: skip
+                                      output_fps=a.fps, compact=a.compact, nom_z_mode=a.nom_z)  # fmt: skip
         else:
             arrays = convert(clip, _W["bm"](clip.gender), _W["robot"], _W["cache"], exact_link_calib=not a.no_exact_link_calib,
                              target_fps=_W["target_fps"], output_fps=a.fps, direct_resample=a.direct_resample,
@@ -69,7 +71,7 @@ def _job(task):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--dataset", required=True, choices=["amass", "bones_seed", "bones_seed_soma"])
+    ap.add_argument("--dataset", required=True, choices=["amass", "bones_seed", "bones_seed_soma", "lafan1"])
     ap.add_argument("--src", required=True, help="AMASS root, or BONES-SEED smpl_filtered folder")
     ap.add_argument("--out", required=True)
     ap.add_argument("--smplx_models", default=None, help="folder with SMPLX_{NEUTRAL,MALE,FEMALE}.npz (amass, bones_seed)")
@@ -83,15 +85,20 @@ def main():
                     help="AMASS: resample source -> --fps in one step (default: source -> 30 -> 50 Hz, as the reference converter)")  # fmt: skip
     ap.add_argument("--compact", action="store_true", help="only what blinkReactor reads: the tracked bodies' poses and "
                     "the nominal constants (about 7x smaller)")  # fmt: skip
+    ap.add_argument("--nom_z", default=None, choices=["min", "stance"],
+                    help="clip height (BVH rigs): min = lowest tracked body on the floor once (reference converter, default "
+                         "except lafan1), stance = median stance ankle at the robot's ankle height (default for lafan1)")
     ap.add_argument("--exclude", nargs="*", default=None, help="skip source paths containing any of these strings "
                     "(default for AMASS: BMLrub EKUT crawl _lie upstairs downstairs)")  # fmt: skip
     ap.add_argument("--limit", type=int, default=0, help="convert at most this many clips (0: all)")
     a = ap.parse_args()
-    if a.dataset != "bones_seed_soma" and not a.smplx_models:
+    if a.dataset in ("amass", "bones_seed") and not a.smplx_models:
         ap.error(f"--smplx_models is required for --dataset {a.dataset}")
 
     from blinkreactor.skeleton.sources import find_clips
 
+    if a.nom_z is None:
+        a.nom_z = "stance" if a.dataset == "lafan1" else "min"
     clips = find_clips(a.dataset, a.src, tuple(a.exclude) if a.exclude is not None else None)
     tasks = [(s, os.path.join(a.out, rel)) for s, rel in clips if a.override or not os.path.exists(os.path.join(a.out, rel))]
     if a.limit:

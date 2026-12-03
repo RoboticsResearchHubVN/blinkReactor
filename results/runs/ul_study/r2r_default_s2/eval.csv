@@ -1,0 +1,20 @@
+iteration,train_wall_h,saved_at,eval_at,norm_return,norm_return_framew,n_failed,failed
+2000,0.1366,2026-12-03 00:30:23,2026-12-03 04:12:58,-0.1844,-0.2069,39,dance1_subject1|dance1_subject2|dance1_subject3|dance2_subject1|dance2_subject2|dance2_subject3|dance2_subject4|dance2_subject5|fallAndGetUp1_subject1|fallAndGetUp1_subject4|fallAndGetUp1_subject5|fallAndGetUp2_subject2|fallAndGetUp2_subject3|fallAndGetUp3_subject1|fight1_subject2|fight1_subject3|fight1_subject5|fightAndSports1_subject1|fightAndSports1_subject4|jumps1_subject1|jumps1_subject2|jumps1_subject5|run1_subject2|run1_subject5|run2_subject1|run2_subject4|sprint1_subject2|sprint1_subject4|walk1_subject1|walk1_subject2|walk1_subject5|walk2_subject1|walk2_subject3|walk2_subject4|walk3_subject1|walk3_subject2|walk3_subject3|walk3_subject4|walk3_subject5
+2384,0.1668,2026-12-03 00:32:12,2026-12-03 04:15:00,-0.2182,-0.2473,25,dance1_subject1|dance2_subject1|dance2_subject4|fallAndGetUp1_subject1|fallAndGetUp1_subject4|fallAndGetUp1_subject5|fallAndGetUp2_subject2|fallAndGetUp2_subject3|fallAndGetUp3_subject1|fight1_subject2|fight1_subject3|fightAndSports1_subject1|jumps1_subject1|jumps1_subject2|run1_subject2|run1_subject5|run2_subject1|run2_subject4|sprint1_subject2|sprint1_subject4|walk2_subject1|walk2_subject3|walk3_subject1|walk3_subject3|walk3_subject4
+4000,0.2933,2026-12-03 00:39:47,2026-12-03 04:17:08,-0.4955,-0.5720,1,dance1_subject1
+4513,0.3335,2026-12-03 00:42:12,2026-12-03 04:19:15,-0.6417,-0.7075,0,
+6000,0.4500,2026-12-03 00:49:11,2026-12-03 04:21:23,-0.0824,-0.0893,0,
+6640,0.5001,2026-12-03 00:52:12,2026-12-03 04:23:31,-0.2692,-0.3027,0,
+8000,0.6065,2026-12-03 00:58:35,2026-12-03 04:25:38,-0.4055,-0.4962,0,
+8773,0.6668,2026-12-03 01:02:12,2026-12-03 04:27:45,-0.5122,-0.5760,0,
+10000,0.7625,2026-12-03 01:07:57,2026-12-03 04:29:53,-0.3493,-0.4253,0,
+10908,0.8334,2026-12-03 01:12:12,2026-12-03 04:32:01,-0.1195,-0.1786,0,
+12000,0.9184,2026-12-03 01:17:18,2026-12-03 04:34:09,0.0984,0.0495,0,
+13048,1.0001,2026-12-03 01:22:12,2026-12-03 04:36:18,0.1280,0.0866,0,
+14000,1.0743,2026-12-03 01:26:39,2026-12-03 04:38:26,0.4905,0.4804,0,
+15185,1.1668,2026-12-03 01:32:12,2026-12-03 04:40:33,0.4854,0.4656,0,
+16000,1.2304,2026-12-03 01:36:01,2026-12-03 04:42:40,0.6167,0.6103,1,fallAndGetUp1_subject1
+17319,1.3335,2026-12-03 01:42:12,2026-12-03 04:44:47,0.6626,0.6503,0,
+18000,1.3865,2026-12-03 01:45:23,2026-12-03 04:46:53,0.6794,0.6756,0,
+19457,1.5002,2026-12-03 01:52:12,2026-12-03 04:49:00,0.7786,0.7722,0,
+20000,1.5425,2026-12-03 01:54:45,2026-12-03 04:51:07,0.7940,0.7887,0,

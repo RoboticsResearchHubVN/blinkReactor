@@ -149,6 +149,10 @@ parser.add_argument("--ul_start", type=int, default=1500,
 parser.add_argument("--ul_every", type=int, default=10, help="retargeting: iterations between upper-level steps (0: p fixed)")
 parser.add_argument("--ul_lr", type=float, default=1e-3, help="retargeting: Adam learning rate of the offsets p")
 parser.add_argument("--ul_batch", type=int, default=16384, help="retargeting: replay-buffer states per upper-level step")
+parser.add_argument("--ul_prox_pos", type=float, default=None,
+                    help="retargeting: proximal weight of the position offsets p_pos (default: --ul_prox; 0: anchor p_ori only)")
+parser.add_argument("--ul_prox", type=float, default=0.0,
+                    help="retargeting: proximal weight anchoring the shared offsets p_pos, p_ori at the nominal (0: bounds only, as ReActor)")
 parser.add_argument("--ul_delta_ori", type=float, default=None, help="retargeting: bound (rad) on the orientation offsets p_ori (default: the robot's RetargetCfg)")
 parser.add_argument("--ul_delta_pos", type=float, default=None, help="retargeting: bound (m) on the position offsets p_pos (default: the robot's RetargetCfg)")
 parser.add_argument("--lr_decay_iters", type=int, default=250_000)
@@ -255,7 +259,7 @@ UL = None
 if RT and args.ul_every > 0:
     from blinkreactor.retarget import UpperLevel
 
-    UL = UpperLevel(motion, mdp, robot, args.ul_lr)
+    UL = UpperLevel(motion, mdp, robot, args.ul_lr, args.ul_prox, args.ul_prox_pos)
 
 start_it, wall_offset, sim_steps = 0, 0.0, 0
 

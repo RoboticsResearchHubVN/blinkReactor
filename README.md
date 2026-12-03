@@ -1,23 +1,31 @@
 # blinkReactor
 
-**Physics-aware humanoid motion retargeting for the Unitree G1: one policy for all of AMASS, trained on one GPU, with
-live editing in Blender.**
+**Physics-aware humanoid motion retargeting for the Unitree G1, trained on one GPU, with robot motions ready for a
+motion-tracking controller and live editing in Blender.**
 
 blinkReactor is an open-source reproduction of [ReActor](https://arxiv.org/abs/2605.06593) (physics-aware motion
 retargeting by bilevel optimization). Its tracking policy is trained with the world-model training loop of
 [InstantTrack](https://github.com/Huy-Quang-Dao/instantTrack) and
 [BlinkMimic](https://github.com/fuyichen0725/blinkmimic) instead of model-free RL: one differentiable world model, and
 a policy learned by backpropagation through imagined rollouts, on [mjlab](https://github.com/mujocolab/mjlab) /
-MuJoCo Warp.
+MuJoCo Warp. The output is the simulated robot motion of every clip, which `tools/export_retarget.py` writes as
+reference motions for InstantTrack.
 
-One policy is trained on **all 11,296 AMASS clips** (about 42 h of motion) in **8.5 h on one RTX 5090**. Evaluated on
-every clip from its first frame, it reaches a normalized return of **0.944**, and **37 of 11,296 clips (0.33 %)** fail.
+- **Reproducible benchmark on public data.** LAFAN1 human motion (49 clips, 3.1 h) → G1, 3 seeds per method, every
+  training and evaluation log in [`results/`](results/), and one script that rebuilds every table and figure.
+- **Recommended recipe** (`retarget_ema_prox`): ReActor plus a policy EMA and a proximal anchor on the target offsets.
+  Against the ReActor recipe it lowers the body position error vs the human motion from 11.7 to 10.9 cm, the
+  orientation error from 12.0 to 8.7°, and the residual assistance force from 1.27 to 0.42 % of the robot's weight,
+  with 0 of 49 clips failing, in 40k iterations (about 3 h on one RTX 5090).
+- **Scale.** One policy for all 11,296 AMASS clips (42 h of motion) in 8.5 h on one RTX 5090 (v1.0, one run).
 
 <p align="center">
-  <img src="media/reactor_hero.gif" width="90%" alt="Simulated G1 (solid) tracking the targets g_t(p) (blue) on AMASS clips: CMU, DanceDB, Eyes Japan">
+  <img src="media/reactor_hero.gif" width="90%" alt="Simulated G1 (solid) tracking the targets g_t(p) (blue) on LAFAN1 clips: dance, fight, sprint">
 </p>
-<p align="center"><em>The final policy on three AMASS clips (CMU, DanceDB, Eyes Japan), simulated in MuJoCo Warp under
-evaluation conditions. Solid: the simulated G1. Blue: the targets g_t(p) of its 14 tracked bodies.</em></p>
+<p align="center"><em>The recommended recipe (`retarget_ema_prox`, seed 1, final checkpoint) on three LAFAN1 clips
+(dance2_subject2, fight1_subject3, sprint1_subject2), simulated in MuJoCo Warp under evaluation conditions, 6 s from
+20 s into each clip. Solid: the simulated G1. Blue: the targets g_t(p) of its 14 tracked bodies, drawn at the robot's
+horizontal position (the global drift is reported separately in the tables).</em></p>
 
 ## Contents
 
@@ -38,10 +46,79 @@ evaluation conditions. Solid: the simulated G1. Blue: the targets g_t(p) of its 
 
 ## Results
 
+### LAFAN1 human motion → G1 (main benchmark)
+
+[LAFAN1](https://github.com/ubisoft/ubisoft-laforge-animation-dataset) is public motion capture (Ubisoft La Forge,
+5 subjects). The 49 clips that a free-standing robot can perform on flat ground (3.1 h; the `ground`, `fallAndGetUp`
+and `obstacles` clips are excluded) are converted from BVH with the same SPARK calibration as AMASS
+([Motion data](#motion-data)). Every run trains for 40,000 iterations with the upper level from iteration 4,000, then
+the final checkpoint plays every clip once from its first frame, with no randomization or noise. 3 seeds per method,
+on two RTX 5090 machines.
+
+The normalized return measures the robot against its own targets g_t(p), and the upper level moves those targets
+towards what the robot does, so a higher return can mean easier targets rather than a closer retarget. The tables
+therefore compare every run with the same nominal targets g_t(0), the SPARK-calibrated human motion
+([`tools/retarget_metrics.py`](tools/retarget_metrics.py)):
+
+| method (preset) | failed clips | body position error (cm) | body orientation error (°) | root drift (cm) | residual force (% of weight) | foot slip (cm/s) |
+|---|---|---|---|---|---|---|
+| ReActor recipe (`retarget`) | 0 / 0 / 0 | 11.65 ± 0.34 | 12.0 ± 2.2 | 40.0 ± 1.1 | 1.27 ± 1.25 | 23.4 ± 29.7 |
+| + policy EMA (`retarget_ema`) | 0 / 0 / 0 | 11.36 ± 0.14 | 9.8 ± 0.2 | **29.7 ± 1.0** | **0.39 ± 0.06** | **6.1 ± 0.1** |
+| + proximal anchor (**`retarget_ema_prox`, recommended**) | 0 / 0 / 0 | **10.93 ± 0.23** | **8.7 ± 0.4** | 32.5 ± 5.1 | 0.42 ± 0.09 | 6.5 ± 0.4 |
+| + orientation-only anchor (`retarget_ema_proxori`) | 0 / 0 / 0 | 11.13 ± 0.17 | 9.0 ± 1.0 | 34.6 ± 6.2 | 0.44 ± 0.14 | 6.3 ± 0.1 |
+| InstantTrack v1.4 loop (`blinkreactor_it`) | 0 / 0 / 0 | 11.19 ± 0.12 | 9.8 ± 0.1 | 33.8 ± 1.1 | 0.43 ± 0.02 | 6.3 ± 0.1 |
+
+Mean ± sd over 3 seeds, RMS over the control steps after each clip's warm-up. Body position error: the 14 tracked
+bodies relative to the pelvis (shape). Root drift: global pelvis position. Residual force: the mean root force that
+the policy's residual wrench adds. The full report, with returns, wall-clock times and the training curves, is
+[`results/report.md`](results/report.md).
+
+- **The policy EMA matters most.** The ReActor recipe evaluates the online policy, whose training is noisy: one of
+  its seeds leans on the residual force (2.7 % of the weight) and slides its feet (58 cm/s). Evaluating an
+  exponential moving average of the policy (`--pi_ema 0.995`, as in InstantTrack) lowers the orientation error and the
+  root drift on every seed, and the three seeds agree closely.
+- **The proximal anchor keeps the upper level honest.** Without it, the orientation offsets p_ori run to their bounds
+  for nearly every body: the upper level absorbs the policy's tracking bias into the targets. `--ul_prox 1` adds a
+  quadratic penalty on p to the upper-level loss, so p only moves where the robot really cannot follow. It gives the
+  lowest body position and orientation errors; its root drift is within the seed spread of the others.
+- **The InstantTrack training loop does not improve the final quality here.** Its systems flags make each iteration
+  faster, but at equal iterations `blinkreactor_it` is not closer to the human motion than `retarget_ema_prox` (body
+  position, orientation, drift) and drifts more than `retarget_ema`. The ablation ladder from `retarget` to
+  `blinkreactor_it` is in the report.
+
+**Is the upper level right?** On robot-to-robot LAFAN1 (`tools/lafan1_to_skeleton.py`: the reference is the public G1
+retarget itself, so the ideal offsets are p = 0 and every error is measurable), 20k iterations, 3 seeds:
+
+| upper level | ‖p_pos‖ (m) | ‖p_ori‖ (rad) | body position error (cm) | body orientation error (°) | root drift (cm) |
+|---|---|---|---|---|---|
+| bounds only, as ReActor | 0.020 | 0.088 (bound 0.1) | 4.40 ± 0.33 | 9.2 ± 0.3 | 31.1 ± 4.4 |
+| + proximal anchor `--ul_prox 1` | 0.006 | 0.021 | **3.71 ± 0.12** | **7.4 ± 0.1** | **29.0 ± 2.0** |
+
+With the anchor the offsets stay near their ideal value and the robot ends closer to the reference on every
+measure.
+
+<p align="center"><img src="results/learning_curves.png" width="95%" alt="Evaluation return and failed clips over training for the five methods"></p>
+
+Reproduce: `bash tools/download_data.sh --lafan1`, convert ([Motion data](#motion-data)), then for each preset and seed
+
+```bash
+PRESET_NAME=retarget_ema_prox bash scripts/train.sh runs/lafan1_human/retarget_ema_prox_s0 \
+    --motion_dir data/lafan1_human_g1 --seed 0 --iterations 40000 --lr_decay_iters 40000 --ul_start 4000
+uv run python -m blinkreactor.evaluate --run_dir runs/lafan1_human/retarget_ema_prox_s0 --motion_dir data/lafan1_human_g1
+uv run python -m blinkreactor.evaluate --run_dir runs/lafan1_human/retarget_ema_prox_s0 --motion_dir data/lafan1_human_g1 \
+    --ckpt runs/lafan1_human/retarget_ema_prox_s0/ckpt_040000.pt --record rec.npz
+uv run python tools/retarget_metrics.py rec.npz --motion_dir data/lafan1_human_g1 --out runs/lafan1_human/retarget_ema_prox_s0/metrics
+uv run python tools/make_report.py --collect      # results/report.md, results/learning_curves.png
+```
+
+### AMASS (v1.0, one run)
+
 One run (seed 0, preset `retarget`): 96,000 iterations on one RTX 5090, with the upper level fitting the target offsets
 p from iteration 9,600 on. Other jobs shared the GPU, so the wall-clock time is an upper bound. The evaluation plays
-every clip once from its first frame, with no randomization or noise (`python -m blinkreactor.evaluate`). A clip fails
-if the rollout triggers a termination: root height error > 1 m or root orientation error > 45° against the g_t pelvis.
+every clip once from its first frame, with no randomization or noise. A clip fails if the rollout triggers a
+termination: root height error > 1 m or root orientation error > 45° against the g_t pelvis. The training logs of this
+run are not part of the release, and the return is measured against g_t(p) (see above), so this table shows coverage,
+not accuracy.
 
 | AMASS subset | clips | normalized return | failed |
 |---|---|---|---|
@@ -121,15 +198,17 @@ evaluator.
 
 | Preset | What it is | Status |
 |---|---|---|
-| `retarget` | The recipe behind the results above: supermimic_vibed's world model and training configuration, 96k iterations, Adam at 2e-4, 500 world-model-only iterations, upper level from iteration 9,600, one step every 10 iterations. | **reported** (1 seed) |
-| `blinkreactor` | `retarget` on the InstantTrack v1.4 training loop: CUDA graphs for the updates and the collection step, static-shape compilation, collection, world-model and critic updates overlapped with the policy update on side CUDA streams, batched goal encoding, checkpoints written off the training clock. Same objective; the overlapped updates read networks one update round older. | new in this release, not yet benchmarked on AMASS |
-| `blinkreactor_it` | `blinkreactor` plus the InstantTrack algorithm flags that apply to retargeting: policy EMA, Muon on the policy and the world model, failure-weighted resets, and an evaluation-guided reset allocation with an active sweep of 372 probe worlds. | experimental |
+| `retarget_ema_prox` | **Recommended, default of `scripts/train.sh`.** `retarget` plus a policy EMA (`--pi_ema 0.995`, the evaluated and exported policy) and a proximal anchor on the target offsets (`--ul_prox 1`). | LAFAN1, 3 seeds |
+| `retarget` | The ReActor recipe on SuperMimic: supermimic_vibed's world model and training configuration, 96k iterations, Adam at 2e-4, 500 world-model-only iterations, upper level from 10 % of training, one step every 10 iterations. | LAFAN1, 3 seeds; AMASS, 1 seed |
+| `retarget_ema`, `retarget_ema_proxori` | `retarget` + EMA; and + EMA with the anchor on p_ori only (`--ul_prox_pos 0`). | LAFAN1, 3 seeds |
+| `blinkreactor` | `retarget` on the InstantTrack v1.4 training loop: CUDA graphs for the updates and the collection step, static-shape compilation, collection, world-model and critic updates overlapped with the policy update on side CUDA streams, batched goal encoding, checkpoints written off the training clock. Same objective; the overlapped updates read networks one update round older. | LAFAN1, 1 seed |
+| `blinkreactor_ema`, `blinkreactor_muon` | Steps of the ablation ladder from `blinkreactor` to `blinkreactor_it`. | LAFAN1, 1 seed |
+| `blinkreactor_it` | `blinkreactor` plus the InstantTrack algorithm flags that apply to retargeting: policy EMA, Muon on the policy and the world model, failure-weighted resets, and an evaluation-guided reset allocation with an active sweep of 372 probe worlds. | LAFAN1, 3 seeds |
 | `instanttrack`, `supermimic` | Joint-space motion tracking on LAFAN1 ([Motion tracking](#motion-tracking)). | see InstantTrack |
 
-On LAFAN1 motion tracking, the InstantTrack v1.4 loop runs 11.8 training iterations per second against 3.1 for the
-SuperMimic baseline on the same GPU. How much of that carries over to retargeting on AMASS, and whether the
-`blinkreactor_it` flags speed up convergence there, will be reported here once measured. Until then, quote only the
-`retarget` numbers.
+The presets run 96k iterations, sized for AMASS; the LAFAN1 benchmark overrides this with `--iterations 40000
+--lr_decay_iters 40000 --ul_start 4000`. On LAFAN1 the InstantTrack systems flags raise the policy-phase speed from
+3.3 to 4.1 iterations per second; the full report lists the measured it/s of every run.
 
 The InstantTrack v1.4 trainer features were ported to the retargeting task with these changes:
 
@@ -167,6 +246,8 @@ uv run python tools/convert_motions.py --dataset bones_seed --src <bones-seed>/s
     --smplx_models <smplx_dir> --compact
 # BONES-SEED, the SOMA rig (soma_uniform/bvh/<date>/*.bvh); no SMPL-X model needed
 uv run python tools/convert_motions.py --dataset bones_seed_soma --src <bones-seed>/soma_uniform/bvh --out data/bones_soma_g1 --compact
+# LAFAN1 BVH (bash tools/download_data.sh --lafan1); no registration, no SMPL-X model
+uv run python tools/convert_motions.py --dataset lafan1 --src data/lafan1_bvh --out data/lafan1_human_g1 --compact
 ```
 
 Each clip becomes one npz file: the calibrated human skeleton of the 14 tracked bodies and the SPARK nominal
@@ -183,6 +264,12 @@ constants, with no joint angles. The converter works in three steps:
   correction (`sources.SOMA_K`), fit by [`tools/fit_soma_frames.py`](tools/fit_soma_frames.py) on 60 clips released in
   both versions. The two versions' robot targets differ by 1.3–4.2 cm and 2.5–8.9° per body, most at the shoulders and
   elbows, because the SMPL version was fit separately.
+- **LAFAN1.** LAFAN1's rest pose is not a T-pose, so its joint frames are mapped to the SMPL-X convention with a fixed
+  per-joint rotation (`sources.LAFAN1_K`), fit by [`tools/fit_lafan1_frames.py`](tools/fit_lafan1_frames.py) against
+  the public G1 retarget of the same clips (3 parameters per joint; the motion itself comes from the BVH). The clip's
+  height offset puts the median stance ankle at the robot's ankle height (`--nom_z stance`, the default for LAFAN1),
+  since its clips do not all touch the floor at the same height. The `ground`, `fallAndGetUp` and `obstacles` clips
+  are skipped by default.
 - **`--compact`** keeps only what training reads. Files are about 7× smaller: 2.9 GB for AMASS, about 52 GB for all
   131k BONES-SEED SMPL clips.
 - **Resuming.** Existing outputs are skipped, so an interrupted run resumes. Failing clips go to `<out>/failed.txt`.
@@ -228,11 +315,12 @@ The filter takes about 20 s for all of AMASS.
 ```bash
 export BLINKREACTOR_SKELETON_DIR=data/amass_g1                     # default motion directory (or --motion_dir)
 uv run python tools/test_retarget.py --motion_dir data/amass_g1/CMU   # targets, warm-up, wrench, mirror, feet checks
-bash scripts/train.sh logs/rt_all --motion_dir data/amass_g1          # PRESET_NAME=retarget (default) | blinkreactor | blinkreactor_it
+bash scripts/train.sh logs/rt_all --motion_dir data/amass_g1          # PRESET_NAME=retarget_ema_prox (default) | retarget | ...
 uv run python tools/eval_batch.py --run_dir logs/rt_all               # each checkpoint with its own p
 uv run python -m blinkreactor.evaluate --run_dir logs/rt_all --ckpt logs/rt_all/ckpt_096000.pt --record rt.npz
 uv run python tools/render.py rt.npz rt.mp4 --robot g1_retarget --seconds 0   # robot + targets g_t(p)
-uv run python tools/export_retarget.py rt.npz --out_dir retargeted/          # per-clip 50 Hz robot motion
+uv run python tools/retarget_metrics.py rt.npz --motion_dir data/amass_g1   # errors vs g(0) and g(p), wrench, slip
+uv run python tools/export_retarget.py rt.npz --out_dir retargeted/ --csv_dir retargeted_csv/ --max_wrench_pct 2
 ```
 
 `--clips_file` restricts training (and `blinkreactor.evaluate`) to the listed clips: one name per line, relative to
@@ -253,7 +341,12 @@ going).
 
 **Retargeted motions.** `tools/export_retarget.py` writes the simulated robot motion of every clip at 50 Hz: root
 pose, joint positions, the residual wrench that was applied, whether the rollout survived the clip, and the learned
-offsets p. The root pose and joint positions are the input of a motion-tracking controller.
+offsets p. `--csv_dir` also writes every clip that survived as a motion-tracking reference in the LAFAN1 G1 CSV format
+that [InstantTrack](https://github.com/Huy-Quang-Dao/instantTrack) reads (30 fps rows of root position, root
+quaternion xyzw and the 29 joint angles, in the same joint order), named after the source clip. `--max_wrench_pct`
+skips clips whose mean residual force exceeds that share of the robot's weight, since a tracking controller gets no
+such help; `manifest.txt` lists every clip's verdict. With the recommended preset (seed 1), 48 of the 49 LAFAN1 clips
+pass at 2 %.
 
 ## Live editing in Blender
 
@@ -316,18 +409,25 @@ configuration on the 40 LAFAN1 clips. Its results and the comparison with SuperM
 | `src/blinkreactor/g1/`, `g1_retarget/` | Unitree G1 robot spec for motion tracking and for retargeting |
 | `src/blinkreactor/*.py` (other) | simulator wrapper, MDP, world model and policy networks, optimizers, replay buffer, rotations |
 | `blender_addon/` | Blender add-on (`tools/pack_blender_addon.py` packs it) |
-| `tools/` | data conversion and filtering, evaluation, rendering, export, tests |
+| `tools/` | data conversion and filtering, evaluation, retargeting metrics, report, rendering, export, tests |
+| `results/` | LAFAN1 benchmark: per-run evaluation and training logs, metrics, `report.md`, learning curves |
 | `scripts/` | training presets and launcher |
 | `media/` | the GIF of this README |
 
 ## Known limitations
 
-- The reported results come from one seed of the `retarget` preset. The training logs of that run are not part of
-  this release.
-- The `blinkreactor` and `blinkreactor_it` presets have not been benchmarked on AMASS yet.
-- Acrobatic clips (flips, cartwheels, breakdance) cause most failures, and DanceDB has the lowest return (0.762).
+- **Root drift.** Over long clips the global pelvis position drifts about 30 cm (RMS) from the human motion, even on
+  robot-to-robot data where the reference is perfectly feasible, so it comes from the tracking policy rather than the
+  retarget. Body shape and orientation are tracked much more closely; the exported motion is the robot's own,
+  physically consistent path.
+- **Residual assistance.** The exported motions were simulated with the residual root wrench (0.4 % of the robot's
+  weight on average with the recommended recipe). Use `--max_wrench_pct` to drop clips that rely on it.
+- **Seeds and scale.** The LAFAN1 benchmark has 3 seeds per main method and 1 for the ladder steps. The AMASS result
+  is one run of the v1.0 recipe, without logs; the recommended recipe has not been run on AMASS yet.
+- **Evaluation noise.** The return of one checkpoint varies by about ±0.05 between evaluator runs; the metrics vs
+  g(0) vary much less.
 - The world model has no contact forces, so foot contact is shaped by a state-based penalty only.
-- The retargeted motions have not been run on hardware.
+- The retargeted motions have not yet been tracked by a controller on hardware.
 
 ## Acknowledgements
 

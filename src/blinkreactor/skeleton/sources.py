@@ -6,6 +6,8 @@
   joblib): pose_aa (T, 72) SMPL axis-angles, transl (T, 3), fps (50), Y-up, no body shape. As in the reference
   converter: rotated +90 deg about x into Z-up (root orientation R_x R_root, translation R_x t), SMPL
   joints 1..21 = the SMPL-X body joints, neutral SMPL-X with betas = 0, 50 fps in and out.
+* LAFAN1 (https://github.com/ubisoft/ubisoft-laforge-animation-dataset, CC BY-NC-ND 4.0; ``lafan1/*.bvh``, 30 fps,
+  Y-up, cm, one 22-joint rig): -> ``spark.SkeletonClip`` through ``LAFAN1_JOINTS`` and ``LAFAN1_K``. No registration.
 * BONES-SEED in NVIDIA's SOMA rig (``soma_uniform/bvh/<date>/*.bvh``, 120 fps, Y-up, cm): -> ``spark.SkeletonClip``
   through the SOMA -> SMPL-X joint map and the per-joint frame correction ``SOMA_K`` (fit by tools/fit_soma_frames.py
   on clips that exist in both versions).
@@ -153,18 +155,24 @@ def bvh_fk(names, parents, offsets, chans, motion):
     return Rg, P
 
 
-def soma_world(path: str):
-    """SOMA BVH -> (G (T, 22, 3, 3) world rotations relative to the rest pose, joint positions (T, 22, 3) and rest
-    positions (22, 3), meters, Z-up), in spark.JOINTS order, and the fps."""
+def bvh_world(path: str, joint_map: dict[str, str], scale: float):
+    """BVH file (Y up) -> (G (T, 22, 3, 3) world rotations relative to the rig's rest pose, joint positions (T, 22, 3)
+    and rest positions (22, 3), meters, Z-up), in spark.JOINTS order through ``joint_map`` (SMPL-X joint -> BVH joint),
+    and the fps. ``scale``: BVH units -> meters."""
     names, parents, offsets, chans, motion, fps = parse_bvh(path)
     Rg, P = bvh_fk(names, parents, offsets, chans, motion)
     Rest = np.zeros((len(names), 3))
     for j in range(len(names)):
         Rest[j] = offsets[j] + (Rest[parents[j]] if parents[j] >= 0 else 0.0)
-    k = [names.index(SOMA_JOINTS[n]) for n in JOINTS]
+    k = [names.index(joint_map[n]) for n in JOINTS]
     A = Y_UP_TO_Z_UP
     G = A @ Rg[:, k] @ A.T
-    return G, P[:, k] @ A.T * 0.01, Rest[k] @ A.T * 0.01, fps
+    return G, P[:, k] @ A.T * scale, Rest[k] @ A.T * scale, fps
+
+
+def soma_world(path: str):
+    """SOMA BVH (cm) -> ``bvh_world`` arrays."""
+    return bvh_world(path, SOMA_JOINTS, 0.01)
 
 
 def smplx_to_skeleton(clip: SmplxClip, body_model) -> SkeletonClip:
@@ -187,9 +195,62 @@ def load_soma_bvh(path: str) -> SkeletonClip:
     return SkeletonClip.from_world(G, pos[:, 0], rest, SOMA_K, fps, calib_key=b"soma_uniform")
 
 
+# ---------------------------------------------------------------- LAFAN1 (Ubisoft La Forge, BVH)
+
+# SMPL-X body joint -> LAFAN1 joint (the 22 joints of every LAFAN1 file, one actor rig)
+LAFAN1_JOINTS = {
+    "pelvis": "Hips", "left_hip": "LeftUpLeg", "right_hip": "RightUpLeg", "spine1": "Spine", "left_knee": "LeftLeg",
+    "right_knee": "RightLeg", "spine2": "Spine1", "left_ankle": "LeftFoot", "right_ankle": "RightFoot",
+    "spine3": "Spine2", "left_foot": "LeftToe", "right_foot": "RightToe", "neck": "Neck",
+    "left_collar": "LeftShoulder", "right_collar": "RightShoulder", "head": "Head", "left_shoulder": "LeftArm",
+    "right_shoulder": "RightArm", "left_elbow": "LeftForeArm", "right_elbow": "RightForeArm", "left_wrist": "LeftHand",
+    "right_wrist": "RightHand",
+}  # fmt: skip
+# fit by tools/fit_lafan1_frames.py against the public G1 retarget of the same 40 clips (frame-paired; targets at p = 0
+# within 0.3-9 deg of it for the pelvis, legs, torso and wrists, 11-18 deg for shoulders and elbows)
+_LAFAN1_K_QUAT = np.array([
+    [0.707981, 0.029861, -0.021315, -0.705278],  # pelvis
+    [0.710940, -0.001458, 0.009848, 0.703182],  # left_hip
+    [0.717734, 0.029462, -0.020871, 0.695381],  # right_hip
+    [0.707077, 0.029024, -0.028487, -0.705966],  # spine1
+    [0.714981, 0.002228, 0.005639, 0.699118],  # left_knee
+    [0.687308, 0.011713, -0.003596, 0.726263],  # right_knee
+    [0.706411, -0.031363, 0.031365, -0.706411],  # spine2
+    [0.582655, 0.401568, 0.393340, 0.586975],  # left_ankle
+    [0.582482, 0.387986, 0.407639, 0.586525],  # right_ankle
+    [-0.700890, 0.089551, -0.089022, 0.702004],  # spine3
+    [0.499272, 0.503820, 0.494904, 0.501958],  # left_foot
+    [0.496413, 0.490365, 0.508948, 0.504071],  # right_foot
+    [0.700472, -0.103770, 0.105632, -0.698149],  # neck
+    [0.111283, 0.991280, -0.069877, -0.009873],  # left_collar
+    [0.010130, -0.097692, 0.988692, 0.113325],  # right_collar
+    [0.711997, 0.011884, -0.001237, -0.702081],  # head
+    [0.141550, 0.986208, 0.082229, 0.024397],  # left_shoulder
+    [0.027983, 0.087391, 0.984886, 0.146901],  # right_shoulder
+    [0.197839, 0.979737, 0.004978, -0.030837],  # left_elbow
+    [-0.027292, 0.003674, 0.979869, 0.197735],  # right_elbow
+    [0.000062, 1.000000, 0.000009, -0.000361],  # left_wrist
+    [-0.000363, -0.000102, 1.000000, 0.000159],  # right_wrist
+])
+LAFAN1_K = R.from_quat(_LAFAN1_K_QUAT, scalar_first=True).as_matrix()
+"""LAFAN1 joint frame -> SMPL-X convention (R_smplx = G K), spark.JOINTS order."""
+
+
+def lafan1_world(path: str):
+    """LAFAN1 BVH (cm) -> ``bvh_world`` arrays."""
+    return bvh_world(path, LAFAN1_JOINTS, 0.01)
+
+
+def load_lafan1_bvh(path: str) -> SkeletonClip:
+    G, pos, rest, fps = lafan1_world(path)
+    return SkeletonClip.from_world(G, pos[:, 0], rest, LAFAN1_K, fps, calib_key=b"lafan1")
+
+
 # dataset name -> (file pattern, loader, output name of a source file relative to the source root, conversion fps)
 AMASS_EXCLUDE = ("BMLrub", "EKUT", "crawl", "_lie", "upstairs", "downstairs")
 """Default AMASS exclusions (subsets without SMPL-X stage-II fits or with ground contact / stairs)."""
+LAFAN1_EXCLUDE = ("ground", "fallAndGetUp", "obstacles")
+"""Default LAFAN1 exclusions: lying / sitting on the floor and climbing onto obstacles (the task assumes flat ground)."""
 
 
 def find_clips(dataset: str, root: str, exclude: tuple[str, ...] | None = None) -> list[tuple[str, str]]:
@@ -206,8 +267,8 @@ def find_clips(dataset: str, root: str, exclude: tuple[str, ...] | None = None) 
                     continue
                 rel = os.path.relpath(p, root)[:-4]
                 out.append((p, rel + "_retargeted.npz"))
-    elif dataset == "bones_seed_soma":
-        exclude = () if exclude is None else exclude
+    elif dataset in ("bones_seed_soma", "lafan1"):
+        exclude = (LAFAN1_EXCLUDE if dataset == "lafan1" else ()) if exclude is None else exclude
         for dp, _, fs in os.walk(root):
             for f in fs:
                 if f.endswith(".bvh") and not any(x in f for x in exclude):
@@ -218,10 +279,10 @@ def find_clips(dataset: str, root: str, exclude: tuple[str, ...] | None = None) 
             if f.endswith(".pkl") and not any(x in f for x in exclude):
                 out.append((os.path.join(root, f), f[:-4] + "_retargeted.npz"))
     else:
-        raise ValueError(f"unknown dataset {dataset!r} (amass, bones_seed, bones_seed_soma)")
+        raise ValueError(f"unknown dataset {dataset!r} (amass, bones_seed, bones_seed_soma, lafan1)")
     return sorted(out)
 
 
-LOADERS = {"amass": load_amass, "bones_seed": load_bones_seed, "bones_seed_soma": load_soma_bvh}
-TARGET_FPS = {"amass": 30, "bones_seed": 50, "bones_seed_soma": 50}
+LOADERS = {"amass": load_amass, "bones_seed": load_bones_seed, "bones_seed_soma": load_soma_bvh, "lafan1": load_lafan1_bvh}
+TARGET_FPS = {"amass": 30, "bones_seed": 50, "bones_seed_soma": 50, "lafan1": 30}
 """First resampling rate (as the reference converter: 30 for AMASS; the clip's own 50 fps for BONES-SEED)."""

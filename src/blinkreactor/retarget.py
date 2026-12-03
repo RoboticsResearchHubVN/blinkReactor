@@ -429,8 +429,13 @@ class UpperLevel:
     w_pos sum_b |x_g(p) - x_s|^2 + w_rot sum_b |Log(R_s^T R_g(p))|^2 over simulator states after the warm-up, Adam step,
     projection onto the feasible set, then rematerialize the targets."""
 
-    def __init__(self, motion: SkeletonMotionLib, mdp: RetargetMDP, robot: RobotSpec, lr: float):
-        self.m, self.mdp, self.rc = motion, mdp, robot.retarget
+    def __init__(self, motion: SkeletonMotionLib, mdp: RetargetMDP, robot: RobotSpec, lr: float, prox: float = 0.0,
+                 prox_pos: float | None = None):
+        """``prox``: weight of the proximal term prox_pos w_pos |p_pos|^2 + prox w_rot |p_ori|^2, summed over the bodies,
+        which anchors the shared offsets at the SPARK nominal (0 = ReActor: only the bounds); ``prox_pos`` defaults to
+        ``prox`` (0: anchor the orientation offsets only)."""
+        self.m, self.mdp, self.rc, self.prox = motion, mdp, robot.retarget, prox
+        self.prox_pos = prox if prox_pos is None else prox_pos
         self.params = [motion.p_body_pos, motion.p_body_ori, motion.p_z]
         self.opt = torch.optim.Adam(self.params, lr=lr)
         tb = list(robot.tracked_bodies)
@@ -442,7 +447,11 @@ class UpperLevel:
         gp, gR = self.m.targets(f)
         l = self.rc.ul_w_pos * ((gp - bp) ** 2).sum((-1, -2)) + self.rc.ul_w_rot * rot_err_sq(gR, bR, self.mdp.swing, self.mdp.axis).sum(-1)
         mask = (ep >= self.mdp.W).float()
-        return (l * mask).sum() / mask.sum().clamp(min=1)
+        loss = (l * mask).sum() / mask.sum().clamp(min=1)
+        if self.prox > 0 or self.prox_pos > 0:
+            m = self.m
+            loss = loss + self.prox_pos * self.rc.ul_w_pos * (m.p_body_pos**2).sum() + self.prox * self.rc.ul_w_rot * (m.p_body_ori**2).sum()
+        return loss
 
     def step(self, s: torch.Tensor, f: torch.Tensor, ep: torch.Tensor) -> torch.Tensor:
         loss = self.loss(s, f, ep)

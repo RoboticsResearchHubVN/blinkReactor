@@ -8,11 +8,16 @@ build_*.log
 /data
 # training runs: checkpoints, logs
 logs/
+/runs/
+/runs_smoke/
 *.pt
 # rendered videos and recorded trajectories (derived from motion datasets under their own licenses)
 *.mp4
 *.npz
-results/
+results/runs/*/*/*
+!results/runs/*/*/*.csv
+!results/runs/*/*/*.json
+!results/runs/*/*/*.txt
 # third-party paper
 *.pdf
 # virtual environment

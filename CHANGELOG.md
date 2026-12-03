@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.1.0 (2026-12-03)
+
+- **LAFAN1 benchmark on public data.** LAFAN1 human BVH → G1 (49 clips, 3.1 h): converter (`--dataset lafan1`,
+  joint frames `sources.LAFAN1_K` fit by `tools/fit_lafan1_frames.py`, `--nom_z stance`), downloaded by
+  `tools/download_data.sh --lafan1`. 3 seeds per method, all logs in `results/`, rebuilt by `tools/make_report.py`.
+- **Recommended preset `retarget_ema_prox`** (now the default of `scripts/train.sh`): ReActor + policy EMA + a proximal
+  anchor on the target offsets (`--ul_prox`, `--ul_prox_pos`). On LAFAN1, vs the ReActor recipe: body position error
+  vs the human motion 11.65 → 10.93 cm, orientation 12.0 → 8.7°, residual force 1.27 → 0.42 % of the weight, 0 failed
+  clips. New presets `retarget_ema`, `retarget_ema_proxori`, and the ablation ladder `blinkreactor_ema`,
+  `blinkreactor_muon`.
+- **Metrics vs the human motion.** `tools/retarget_metrics.py`: errors vs the nominal targets g(0) and vs g(p), residual
+  wrench, foot slip, penetration, failed clips, per clip. The normalized return is measured against g(p), which the
+  upper level moves, so it does not compare methods.
+- **Upper-level study** on robot-to-robot LAFAN1 (`tools/lafan1_to_skeleton.py`, ideal p = 0): without the anchor,
+  p_ori runs to its bound; with it, p stays near 0 and every error is lower.
+- **Export for InstantTrack.** `tools/export_retarget.py --csv_dir` writes LAFAN1 G1 CSV references (30 fps), with a
+  residual-force filter (`--max_wrench_pct`) and `manifest.txt`.
+- **Rendering.** `tools/render.py` draws the targets at the robot's horizontal position by default (`--global_ghost`
+  for the global view). New README GIF from the recommended preset on LAFAN1.
+- `scripts/train.sh` logs the GPU name and driver of each run (`gpu.txt`).
+
 ## 1.0.0 (2026-11-30)
 
 First public release.

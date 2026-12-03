@@ -100,6 +100,8 @@ class RobotSkeleton:
     """Bodies in the npz body arrays (GMR's robot model; the untracked ones stay at the origin / identity)."""
     body_index: dict[str, int]
     num_dofs: int
+    ankle_height: float = 0.0
+    """Height of the stance ankle body (STANCE_FOOT) above its lowest contact geom, foot flat (nom_z "stance")."""
 
     @classmethod
     def from_mjcf(cls, mjcf_path: str, joint_of_body: dict[str, str], body_index: dict[str, int], num_bodies: int):
@@ -118,6 +120,9 @@ class RobotSkeleton:
                 data.qpos[adr] = np.pi / 2
         mujoco.mj_kinematics(model, data)
         bid = lambda b: mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, b)
+        ankle = bid({j: b for b, j in joint_of_body.items()}[STANCE_FOOT])
+        low = [data.geom_xpos[g][2] - model.geom_rbound[g] * (model.geom_type[g] == mujoco.mjtGeom.mjGEOM_SPHERE)
+               for g in range(model.ngeom) if model.geom_bodyid[g] == ankle and model.geom_contype[g]]  # fmt: skip
         return cls(
             joint_of_body=dict(joint_of_body),
             body_pos={b: data.xpos[bid(b)].copy() for b in joint_of_body},
@@ -125,6 +130,7 @@ class RobotSkeleton:
             num_bodies=num_bodies,
             body_index=dict(body_index),
             num_dofs=model.nq - 7,
+            ankle_height=float(data.xpos[ankle][2] - min(low)) if low else 0.0,
         )
 
 
@@ -318,9 +324,11 @@ def _quat_slerp(q1, q2, t):
 
 
 def convert_skeleton(clip: SkeletonClip, robot: RobotSkeleton, calib_cache: dict | None = None,
-                     exact_link_calib: bool = True, output_fps: int = 50, compact: bool = False) -> dict:  # fmt: skip
+                     exact_link_calib: bool = True, output_fps: int = 50, compact: bool = False,
+                     nom_z_mode: str = "min") -> dict:  # fmt: skip
     """``convert`` for a ``SkeletonClip`` (any rig): resampled straight to ``output_fps`` (slerp of the global
-    rotations, linear pelvis), then the same calibration, forward kinematics and npz arrays."""
+    rotations, linear pelvis), then the same calibration, forward kinematics and npz arrays. ``nom_z_mode``: see
+    ``_skeleton_arrays``."""
     cal = _calibration(("skeleton", clip.calib_key), clip.rest_joints, robot, exact_link_calib, calib_cache)
     n = len(clip.rot)
     quat = R.from_matrix(clip.rot.reshape(-1, 3, 3)).as_quat(scalar_first=True).reshape(n, len(JOINTS), 4)
@@ -335,7 +343,7 @@ def convert_skeleton(clip: SkeletonClip, robot: RobotSkeleton, calib_cache: dict
     T = len(quat)
     rots = R.from_quat(quat.reshape(-1, 4), scalar_first=True)
     quat = (_R_YAW * rots).as_quat(scalar_first=True).reshape(T, len(JOINTS), 4)
-    return _skeleton_arrays(quat, _R_YAW.apply(pelvis), cal, float(output_fps), robot, output_fps, compact)
+    return _skeleton_arrays(quat, _R_YAW.apply(pelvis), cal, float(output_fps), robot, output_fps, compact, nom_z_mode)
 
 
 def convert(clip: SmplxClip, body_model: SmplxBodyModel, robot: RobotSkeleton, calib_cache: dict | None = None,
@@ -378,9 +386,13 @@ def convert(clip: SmplxClip, body_model: SmplxBodyModel, robot: RobotSkeleton, c
     return _skeleton_arrays(quat, pelvis, cal, aligned, robot, output_fps, compact)
 
 
-def _skeleton_arrays(quat, pelvis, cal, aligned, robot, output_fps, compact):
+def _skeleton_arrays(quat, pelvis, cal, aligned, robot, output_fps, compact, nom_z_mode="min"):
     """Calibrated FK of the yaw-corrected global joint rotations (T, 22, 4 wxyz) and pelvis (T, 3) at ``aligned`` fps,
-    then the npz arrays at ``output_fps``."""
+    then the npz arrays at ``output_fps``.
+
+    ``nom_z_mode``: "min" (the reference converter) lifts the clip so that its lowest tracked body touches the floor
+    once; "stance" puts the median stance ankle (the lower ankle of each frame) at the robot's ankle height, so a clip
+    with a few kneeling or crouching frames is not lifted as a whole (those frames then go below the floor)."""
     T = len(quat)
     Rs = R.from_quat(quat.reshape(-1, 4), scalar_first=True).as_matrix().reshape(T, len(JOINTS), 3, 3)
     L = Rs @ cal.R_LiBi[None]
@@ -397,7 +409,13 @@ def _skeleton_arrays(quat, pelvis, cal, aligned, robot, output_fps, compact):
     for b, j in robot.joint_of_body.items():
         body_pos_w[:, robot.body_index[b]] = pos[:, IDX[j]]
         body_quat_w[:, robot.body_index[b]] = quat[:, IDX[j]]
-    nom_z = np.float32(-pos[:, jt, 2].min())
+    if nom_z_mode == "stance":
+        ank = [IDX[j] for j in ("left_ankle", "right_ankle")]
+        nom_z = np.float32(robot.ankle_height - np.median(pos[:, ank, 2].min(1)))
+    elif nom_z_mode == "min":
+        nom_z = np.float32(-pos[:, jt, 2].min())
+    else:
+        raise ValueError(f"nom_z_mode {nom_z_mode!r} (min, stance)")
     joint_pos = np.zeros((T, robot.num_dofs), dtype=np.float32)
     dt = 1.0 / aligned
     if aligned != output_fps:
