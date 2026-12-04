@@ -149,6 +149,10 @@ parser.add_argument("--ul_start", type=int, default=1500,
 parser.add_argument("--ul_every", type=int, default=10, help="retargeting: iterations between upper-level steps (0: p fixed)")
 parser.add_argument("--ul_lr", type=float, default=1e-3, help="retargeting: Adam learning rate of the offsets p")
 parser.add_argument("--ul_batch", type=int, default=16384, help="retargeting: replay-buffer states per upper-level step")
+parser.add_argument("--wrench_anneal", type=str, default=None,
+                    help="retargeting, experimental: 'start,end' iterations over which the residual wrench is scaled linearly "
+                         "from 1 to 0 (actions gated, see retarget.gate_action); on LAFAN1 with g1_retarget_real training "
+                         "collapsed once the gain fell, so the presets do not use it")
 parser.add_argument("--ul_prox_pos", type=float, default=None,
                     help="retargeting: proximal weight of the position offsets p_pos (default: --ul_prox; 0: anchor p_ori only)")
 parser.add_argument("--ul_prox", type=float, default=0.0,
@@ -216,6 +220,17 @@ mdp = make_mdp(robot, kin, motion, layout.dim)
 pipe = ObsPipeline(robot, mdp, layout, dev, PHYSICS_DT)
 A = robot.num_actions  # joints (+ the root wrench of the retargeting task)
 RT = robot.retarget is not None
+if RT and args.wrench_anneal:  # the multiplier must exist before any CUDA graph captures the actions
+    import blinkreactor.retarget as _rtm
+
+    _rtm.set_wrench_gain(1.0, dev)
+    _rtm.GAIN_IN_ENV = False  # gate the actions (gate_action) rather than the wrench inside the simulator
+
+
+def _gate(a):
+    if not (RT and args.wrench_anneal):
+        return a
+    return _rtm.gate_action(a, J)
 W_UP = robot.retarget.warmup_steps if RT else 0  # reference paused at the start of each episode
 assert not (RT and pipe.stateful), "retargeting: stateful sensing not supported"
 K, Hh, HZ = args.goal_frames, args.hist, args.horizon
@@ -337,7 +352,7 @@ def _wm_err(S_hat, s1, mask):
 
 
 def _imag_step(S, o_hist, a_prev, f, ep, xi, xi_n, g, z=None):
-    a = pi(o_hist, g, z)
+    a = _gate(pi(o_hist, g, z))
     S1 = wm_imag.step(S, a, a_prev, xi_n)
     f1, ep1 = motion.advance(f, ep), ep + 1
     o1 = mdp.add_noise(mdp.obs(S1, a, xi, f1))
@@ -347,7 +362,7 @@ def _imag_step(S, o_hist, a_prev, f, ep, xi, xi_n, g, z=None):
 
 def _imag_step_sensed(S, o_hist, a_prev, f, ep, xi, xi_n, g, st):
     """Imagination step with the robot's stateful signal chain (filters, delay) at the control rate."""
-    a = pi(o_hist, g)
+    a = _gate(pi(o_hist, g))
     S1 = wm_imag.step(S, a, a_prev, xi_n)
     f1, ep1 = motion.advance(f, ep), ep + 1
     gyro, accel = pipe.imu_from_states(S, S1, CONTROL_DT) if robot.sensing.imu is not None else (None, None)
@@ -674,7 +689,7 @@ def _collect_core():
         pi.obs_norm.update(o)
         pi.goal_norm.update(g)
         a = pi(oh_new, g)
-    a = torch.clamp(a + args.action_noise * torch.randn_like(a), -20, 20)
+    a = _gate(torch.clamp(a + args.action_noise * torch.randn_like(a), -20, 20))
     out = env.step_core(a)
     if OVL:
         stash = {k: out[k].clone() for k in OVL_KEYS}
@@ -821,7 +836,7 @@ def collect(n_steps: int, stats: dict):
         pi.obs_norm.update(o)
         pi.goal_norm.update(g)
         a = pi(obs_hist, g)
-        a = torch.clamp(a + args.action_noise * torch.randn_like(a), -20, 20)
+        a = _gate(torch.clamp(a + args.action_noise * torch.randn_like(a), -20, 20))
         out = env.step(a)
         buffer.add(out)
         S0, S1 = unflatten_state(out["s"]), unflatten_state(out["s1"])
@@ -900,7 +915,7 @@ def eprobe_sweep_eager(n_steps, stop, fcap):
     for _ in range(n_steps):
         o = penv.observe()
         hist = o.unsqueeze(1).repeat(1, Hh, 1) if hist is None else torch.cat((hist[:, 1:], o.unsqueeze(1)), 1)
-        a = pi_avg.module(hist, motion.goal(penv.f, K, penv.ep_step))
+        a = _gate(pi_avg.module(hist, motion.goal(penv.f, K, penv.ep_step)))
         alive = ~penv.done_eval.clone()
         f_now = penv.f.clone()
         out = penv.step(a)
@@ -918,7 +933,7 @@ EPG = {}  # --eprobe_graph: static tensors and the graph
 def _eprobe_step():
     o = penv.observe()
     h = torch.cat((EPG["hist"][:, 1:], o.unsqueeze(1)), 1)
-    a = EP_PI(h, motion.goal(penv.f, K, penv.ep_step))
+    a = _gate(EP_PI(h, motion.goal(penv.f, K, penv.ep_step)))
     alive = ~penv.done_eval.clone()
     f_now = penv.f.clone()
     out = penv.step(a)
@@ -1104,7 +1119,18 @@ if RESUME_CTRL is not None:
     print(f"--resume: LR trigger at {DECAY_AT[0]}, focus {'set' if RESUME_CTRL.get('focus_q') is not None else 'none'}", flush=True)
 
 
+WA = tuple(int(x) for x in args.wrench_anneal.split(",")) if args.wrench_anneal else None
+if RT:
+    from blinkreactor import retarget as _rt
+
+    def wrench_gain(i: int) -> float:
+        return 1.0 if WA is None else float(min(1.0, max(0.0, 1.0 - (i - WA[0]) / max(1, WA[1] - WA[0]))))
+
+    _rt.set_wrench_gain(wrench_gain(start_it), dev)
+
 for it in range(start_it, args.iterations):
+    if RT and WA is not None:
+        _rt.WRENCH_GAIN.fill_(wrench_gain(it))
     lr = lr_at(it)
     pi_mult = args.pi_lr_mult  # --lr_decay_ret: ramps to 1 after the trigger
     if DECAY_AT[0] is not None:
@@ -1237,7 +1263,7 @@ for it in range(start_it, args.iterations):
         ckpt_wait()
         CKPT_PENDING.append(CKPT_POOL.submit(_save_atomic, small, path))
     elif (it + 1) % args.ckpt_every == 0 or it + 1 == args.iterations or timed or out_of_time:
-        ck = {"wm": wm.state_dict(), "pi": pi_avg.module.state_dict() if pi_avg is not None else pi.state_dict(), "pi_live": pi.state_dict(), "critic": critic.state_dict(), "opt_wm": opt_wm.state_dict(),
+        ck = {"wrench_gain": wrench_gain(it) if RT else None, "wm": wm.state_dict(), "pi": pi_avg.module.state_dict() if pi_avg is not None else pi.state_dict(), "pi_live": pi.state_dict(), "critic": critic.state_dict(), "opt_wm": opt_wm.state_dict(),
               "opt_pi": opt_pi.state_dict(), "opt_v": opt_v.state_dict(), "iteration": it + 1,
               "wall_time": time.time() - t_start, "sim_steps": sim_steps, "args": vars(args),
               "pi_avg": pi_avg.state_dict() if pi_avg is not None else None,
@@ -1252,7 +1278,7 @@ for it in range(start_it, args.iterations):
         last = os.path.join(args.log_dir, "last.pt")
         torch.save(ck, last + ".tmp")
         os.replace(last + ".tmp", last)
-        small = {k: ck[k] for k in ("pi", "pi_live", "wm", "iteration", "wall_time", "sim_steps", "args", "saved_at") + (("retarget_p",) if RT else ())}
+        small = {k: ck[k] for k in ("wrench_gain", "pi", "pi_live", "wm", "iteration", "wall_time", "sim_steps", "args", "saved_at") + (("retarget_p",) if RT else ())}
         path = os.path.join(args.log_dir, f"ckpt_{it + 1:06d}.pt")
         torch.save(small, path + ".tmp")
         os.replace(path + ".tmp", path)

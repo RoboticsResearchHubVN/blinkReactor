@@ -138,6 +138,10 @@ def evaluate(env: TrackingSim, ck: dict, record: str | None = None) -> dict:
     widths = lambda key, default: tuple(int(x) for x in a_.get(key, default).split(","))  # noqa: E731
     if ck.get("retarget_p") is not None:  # the checkpoint's own targets g_t(p)
         motion.load_p(ck["retarget_p"])
+    if robot.retarget is not None:  # the residual wrench the checkpoint was trained with (0 after --wrench_anneal)
+        from blinkreactor.retarget import set_wrench_gain
+
+        set_wrench_gain(1.0 if ck.get("wrench_gain") is None else ck["wrench_gain"], dev)
     pi = Policy(mdp.obs_dim, motion.goal_dim(K), robot.num_actions, hist=Hh, enc_hidden=widths("enc_hidden", "2048,1024,512,256"),
                 dec_hidden=widths("dec_hidden", "2048,1024,512,256"), **policy_kwargs(a_, robot)).to(dev)  # fmt: skip
     pi.load_state_dict(ck["pi"])

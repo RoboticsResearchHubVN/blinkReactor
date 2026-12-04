@@ -34,11 +34,44 @@ from .rotations import mat_to_6d, mm3, mv3, quat_slerp, quat_to_mat, rot_angle_s
 CHUNK = 1 << 18  # frames per chunk when materializing the targets
 
 
+WRENCH_GAIN: torch.Tensor | None = None
+"""Multiplier of the residual wrench (``set_wrench_gain``), a device tensor updated in place so that CUDA graphs see
+it: training anneals it to 0 (``--wrench_anneal``) so that the final policy retargets without assistance; evaluation
+uses the checkpoint's value. A (N, 1) tensor sets it per world. None: 1."""
+
+
+def set_wrench_gain(value, device=None, n: int | None = None):
+    """Set the residual-wrench multiplier (a float, or a tensor broadcast against the (..., 3) force)."""
+    global WRENCH_GAIN
+    v = torch.as_tensor(value, dtype=torch.float32, device=device)
+    v = v.reshape(-1, 1) if v.dim() == 1 else v.reshape(())
+    if WRENCH_GAIN is None or WRENCH_GAIN.shape != v.shape or WRENCH_GAIN.device != v.device:
+        WRENCH_GAIN = v.clone()
+    else:
+        WRENCH_GAIN.copy_(v)
+
+
+GAIN_IN_ENV = True
+"""Whether wrench_from_action applies WRENCH_GAIN. Training with --wrench_anneal gates the actions themselves instead
+(gate_action, at every place an action is produced), so that the replay buffer and the world model see the wrench that
+was actually applied; otherwise the world model keeps predicting the effect of a wrench that no longer acts and the
+policy keeps leaning on it in imagination."""
+
+
+def gate_action(a: torch.Tensor, J: int) -> torch.Tensor:
+    """The action with its 6 wrench values times WRENCH_GAIN (unchanged when no gain is set)."""
+    if WRENCH_GAIN is None or GAIN_IN_ENV:
+        return a
+    return torch.cat((a[..., :J], a[..., J : J + 6] * WRENCH_GAIN, a[..., J + 6 :]), -1)
+
+
 def wrench_from_action(a: torch.Tensor, rc: RetargetCfg, J: int) -> tuple[torch.Tensor, torch.Tensor]:
     """Residual root force and torque (heading frame) from the last 6 action values: element-wise deadband, then
-    scale (ReActor's residual wrench action)."""
+    scale (ReActor's residual wrench action), times WRENCH_GAIN."""
     w = a[..., J : J + 6]
     w = torch.sign(w) * torch.clamp(w.abs() - rc.deadband, min=0.0)
+    if WRENCH_GAIN is not None and GAIN_IN_ENV:
+        w = w * WRENCH_GAIN
     return w[..., :3] * rc.force_scale, w[..., 3:] * rc.torque_scale
 
 

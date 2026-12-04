@@ -35,6 +35,10 @@ declare -A PRESET=(
   # RECOMMENDED (default of scripts/train.sh): ReActor + EMA + a proximal anchor on the offsets p, which keeps the
   # upper level from absorbing tracking bias into p (closest to the human motion on LAFAN1, see results/report.md)
   [retarget_ema_prox]="$_RT --pi_ema 0.995 --ul_prox 1"
+  # retargeting for the real robot: retarget_ema_prox on g1_retarget_real (Unitree's joint friction, self-collisions).
+  # The residual wrench stays (about 0.4 % of the weight at evaluation); annealing it to zero (--wrench_anneal) made
+  # training collapse in both runs tried, so it is not part of the recipe
+  [retarget_real]="$_RT --pi_ema 0.995 --ul_prox 1 --robot g1_retarget_real"
   # ... anchoring only the orientation offsets (positions and p_z free, as ReActor)
   [retarget_ema_proxori]="$_RT --pi_ema 0.995 --ul_prox 1 --ul_prox_pos 0"
 

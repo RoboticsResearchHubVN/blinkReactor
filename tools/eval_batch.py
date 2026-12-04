@@ -68,6 +68,11 @@ def evaluate_group(env: TrackingSim, cks: list[dict]) -> list[dict]:
     assert all(ck["args"]["goal_frames"] == K and ck["args"]["hist"] == Hh for ck in cks)
     networks.AMP_DTYPE = torch.bfloat16 if a0.get("amp", "none") == "bf16" else None
     clip_of = torch.arange(N, device=dev) % C
+    if robot.retarget is not None:  # each checkpoint's residual-wrench gain on its block of worlds
+        from blinkreactor.retarget import set_wrench_gain
+
+        g = [1.0 if ck.get("wrench_gain") is None else ck["wrench_gain"] for ck in cks]
+        set_wrench_gain(torch.tensor(g, device=dev).repeat_interleave(N // M), dev)
     env.done_eval[:] = False
     env.failed_eval[:] = False
     env.reset(torch.arange(N, device=dev), motion.clip_start[clip_of].clone())
