@@ -3,8 +3,8 @@ message: "If you use blinkReactor, please cite it as below, together with ReActo
 title: "blinkReactor: Physics-Aware Humanoid Motion Retargeting with a Differentiable World Model"
 authors:
   - name: "RoboticsResearchHubVN"
-version: 1.1.0
-date-released: 2026-12-03
+version: 1.2.0
+date-released: 2026-12-04
 license: MIT
 repository-code: "https://github.com/RoboticsResearchHubVN/blinkReactor"
 keywords:

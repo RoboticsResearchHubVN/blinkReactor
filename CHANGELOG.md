@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.2.0 (2026-12-04)
+
+- **Retargeting for the real robot.** New robot `g1_retarget_real`: Unitree's nominal joint friction per G1 motor
+  (friction loss and joint damping from unitree_rl_lab's actuator model) and self-collisions between box proxies of
+  the arms, the trunk and thighs, and the legs. New preset `retarget_real` (`retarget_ema_prox` on that robot).
+  LAFAN1: 0 / 49 failed clips, body position error 10.7 cm, residual force 0.41 % of the weight, self-penetrating
+  frames 26.8 → 0.6 %. AMASS DanceDB (149 clips, 3.3 h): 0 failed, 9.1 cm, 0.22 %. Logs in `results/runs/real/`.
+- **Downstream check.** An InstantTrack policy for the real G1 trained for 15 minutes on the `retarget_real` motions
+  survives 178 of 180 sim-to-sim runs on Unitree's G1 model (165 of 180 with the `retarget_ema_prox` motions).
+- **Experimental `--wrench_anneal start,end`**: ramps the residual wrench to zero (actions gated, gain saved in the
+  checkpoints and applied by `evaluate.py` and `tools/eval_batch.py`). Training collapsed once the gain reached zero
+  in both runs tried; no preset uses it.
+
 ## 1.1.0 (2026-12-03)
 
 - **LAFAN1 benchmark on public data.** LAFAN1 human BVH → G1 (49 clips, 3.1 h): converter (`--dataset lafan1`,

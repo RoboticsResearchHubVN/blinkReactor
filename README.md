@@ -17,6 +17,9 @@ reference motions for InstantTrack.
   Against the ReActor recipe it lowers the body position error vs the human motion from 11.7 to 10.9 cm, the
   orientation error from 12.0 to 8.7°, and the residual assistance force from 1.27 to 0.42 % of the robot's weight,
   with 0 of 49 clips failing, in 40k iterations (about 3 h on one RTX 5090).
+- **Motions for the real robot** (`retarget_real`): retargeting with Unitree's joint friction and self-collisions.
+  Self-penetrating frames drop from 26.8 to 0.6 %, 0 failed clips on LAFAN1 and on AMASS DanceDB, and an InstantTrack
+  policy trained for 15 minutes on them survives 178 of 180 sim-to-sim runs on Unitree's G1 model.
 - **Scale.** One policy for all 11,296 AMASS clips (42 h of motion) in 8.5 h on one RTX 5090 (v1.0, one run).
 
 <p align="center">
@@ -168,6 +171,48 @@ control steps (measured while another training job shared the GPU):
 Lowering the kick of `kick_back_001__A494` in Blender lowered the robot's kick too: at the kick frame the target foot
 height dropped from 0.36 to 0.22 m, and the simulated foot from 0.39 to 0.24 m.
 
+### Retargeting for the real robot
+
+The default retargeting robot (`g1_retarget`) has frictionless joints and no self-collisions, so its motions can be
+physically consistent for the model and still not for the hardware: arms that pass through the torso, knees through
+each other, jumps that only a frictionless robot reaches. `g1_retarget_real` adds what a tracking controller on the
+real G1 has to deal with, and the preset `retarget_real` (`retarget_ema_prox` on that robot) retargets with it:
+
+- **Joint friction:** Unitree's nominal friction model of each G1 motor (unitree_rl_lab `unitree_actuators.py`,
+  `Fs tanh(qd / Va) + Fd qd`), as MuJoCo friction loss and joint damping: N7520-14.3 (hip pitch, hip yaw, waist yaw)
+  Fs 1.6 N m / Fd 0.16 N m s/rad, N7520-22.5 (hip roll, knee) 2.4 / 0.24, N5020-16 and W4010-25 (arms, ankles,
+  waist roll and pitch) 0.6 / 0.06.
+- **Self-collisions:** box proxies at 85 % of each collision mesh's bounding box, arms against the trunk and thighs,
+  and each leg's shin and foot against the other's (mesh-mesh contacts run MuJoCo Warp out of memory with 4,096
+  worlds).
+
+| motion set | failed clips | body position error (cm) | body orientation error (°) | root drift (cm) | residual force (% of weight) |
+|---|---|---|---|---|---|
+| LAFAN1, 49 clips (24k iterations) | 0 / 49 | 10.7 | 9.6 | 46.8 | 0.41 |
+| AMASS DanceDB, 149 clips, 3.3 h (40k iterations) | 0 / 149 | 9.1 | 12.0 | 29.1 | 0.22 |
+
+One seed each, same metrics as above (vs the nominal targets g(0)); logs in
+[`results/runs/real/`](results/runs/real/). On LAFAN1 the body shape is as close to the human motion as with
+`retarget_ema_prox` (10.9 cm, 3 seeds); the root drifts more (46.8 vs 32.5 cm). What changes is what the motions ask of the robot. Measured with the same self-collision boxes,
+the frames with a self-penetration drop from 26.8 % of the `retarget_ema_prox` motions to 0.6 %, and the highest jump
+of the set (fight1_subject3 at 139 s) from 40 to 25 cm of pelvis rise.
+
+Downstream, an InstantTrack policy for the real G1 (joint friction, self-collisions, domain randomization, 0-20 ms
+command delay) trained for 15 minutes on these motions fails on none of the 48 exported LAFAN1 clips, nor of the 149
+DanceDB clips, and in a sim-to-sim sweep on Unitree's own G1 model (5 clips, 9 conditions, 4 seeds) survives 178 of
+180 runs, against 165 of 180 with the `retarget_ema_prox` motions. These are simulation results; the motions have not
+been tracked on hardware yet.
+
+**Residual force.** `--wrench_anneal start,end` (experimental) ramps the residual wrench to zero during training so
+that the exported motions need no assistance at all. In both runs tried, training collapsed once the gain reached
+zero, also with the wrench gated out of the actions that the world model learns from, so `retarget_real` keeps the
+small residual force. `tools/export_retarget.py --max_wrench_pct` still drops the clips that rely on it.
+
+```bash
+PRESET_NAME=retarget_real bash scripts/train.sh runs/real/dancedb_s0 --motion_dir data/amass_g1/DanceDB --seed 0 \
+    --iterations 40000 --lr_decay_iters 40000 --ul_start 4000
+```
+
 ## How it works
 
 Retargeting by kinematics alone produces motions that a robot cannot perform: feet slide, the body leans past its
@@ -199,6 +244,7 @@ evaluator.
 | Preset | What it is | Status |
 |---|---|---|
 | `retarget_ema_prox` | **Recommended, default of `scripts/train.sh`.** `retarget` plus a policy EMA (`--pi_ema 0.995`, the evaluated and exported policy) and a proximal anchor on the target offsets (`--ul_prox 1`). | LAFAN1, 3 seeds |
+| `retarget_real` | `retarget_ema_prox` on `g1_retarget_real` (Unitree's joint friction, self-collisions), for motions that a controller on the real robot tracks ([Retargeting for the real robot](#retargeting-for-the-real-robot)). | LAFAN1 and AMASS DanceDB, 1 seed |
 | `retarget` | The ReActor recipe on SuperMimic: supermimic_vibed's world model and training configuration, 96k iterations, Adam at 2e-4, 500 world-model-only iterations, upper level from 10 % of training, one step every 10 iterations. | LAFAN1, 3 seeds; AMASS, 1 seed |
 | `retarget_ema`, `retarget_ema_proxori` | `retarget` + EMA; and + EMA with the anchor on p_ori only (`--ul_prox_pos 0`). | LAFAN1, 3 seeds |
 | `blinkreactor` | `retarget` on the InstantTrack v1.4 training loop: CUDA graphs for the updates and the collection step, static-shape compilation, collection, world-model and critic updates overlapped with the policy update on side CUDA streams, batched goal encoding, checkpoints written off the training clock. Same objective; the overlapped updates read networks one update round older. | LAFAN1, 1 seed |
@@ -406,7 +452,7 @@ configuration on the 40 LAFAN1 clips. Its results and the comparison with SuperM
 | `src/blinkreactor/train.py` | world-model trainer (SuperMimic + InstantTrack v1.4 loop), bilevel steps for retargeting |
 | `src/blinkreactor/evaluate.py` | evaluation of checkpoints, convergence watch, trajectory recording |
 | `src/blinkreactor/live/` | live retargeting server for the Blender add-on, and offline single-clip retargeting |
-| `src/blinkreactor/g1/`, `g1_retarget/` | Unitree G1 robot spec for motion tracking and for retargeting |
+| `src/blinkreactor/g1/`, `g1_retarget/`, `g1_retarget_real/` | Unitree G1 robot spec for motion tracking, for retargeting, and for retargeting with joint friction and self-collisions |
 | `src/blinkreactor/*.py` (other) | simulator wrapper, MDP, world model and policy networks, optimizers, replay buffer, rotations |
 | `blender_addon/` | Blender add-on (`tools/pack_blender_addon.py` packs it) |
 | `tools/` | data conversion and filtering, evaluation, retargeting metrics, report, rendering, export, tests |
@@ -423,11 +469,12 @@ configuration on the 40 LAFAN1 clips. Its results and the comparison with SuperM
 - **Residual assistance.** The exported motions were simulated with the residual root wrench (0.4 % of the robot's
   weight on average with the recommended recipe). Use `--max_wrench_pct` to drop clips that rely on it.
 - **Seeds and scale.** The LAFAN1 benchmark has 3 seeds per main method and 1 for the ladder steps. The AMASS result
-  is one run of the v1.0 recipe, without logs; the recommended recipe has not been run on AMASS yet.
+  is one run of the v1.0 recipe, without logs; of the newer recipes only `retarget_real` has been run on AMASS, on
+  the DanceDB subset (149 clips, one seed).
 - **Evaluation noise.** The return of one checkpoint varies by about ±0.05 between evaluator runs; the metrics vs
   g(0) vary much less.
 - The world model has no contact forces, so foot contact is shaped by a state-based penalty only.
-- The retargeted motions have not yet been tracked by a controller on hardware.
+- The retargeted motions have been tracked in simulation (sim-to-sim on Unitree's G1 model) but not yet on hardware.
 
 ## Acknowledgements
 
